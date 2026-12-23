@@ -1,0 +1,143 @@
+extends RefCounted
+## Jacobs Ladder rules (Spider Solitaire with ranks 1-13). No visuals in here.
+## A card is {id, suit, rank, up}. The last card in an array is the top one.
+
+const SUITS: Array[String] = ["dove", "cross", "crown", "flame"]
+const COLUMNS := 10
+
+var suit_count := 1
+var columns: Array = []
+var stock: Array = []
+var completed: Array = []  ## Finished runs, each an array of 13 cards.
+var moves := 0
+var history: Array = []
+
+
+func new_game(suits: int, game_seed: int = -1) -> void:
+	suit_count = suits
+	columns = []
+	completed = []
+	history = []
+	moves = 0
+	stock = []
+	for i in 104:
+		stock.append({"id": i, "suit": (i / 13) % suits, "rank": i % 13 + 1, "up": false})
+	var rng := RandomNumberGenerator.new()
+	if game_seed >= 0:
+		rng.seed = game_seed
+	else:
+		rng.randomize()
+	for i in range(103, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap: Dictionary = stock[i]
+		stock[i] = stock[j]
+		stock[j] = swap
+	for c in COLUMNS:
+		columns.append([])
+	for i in 54:
+		columns[i % COLUMNS].append(stock.pop_back())
+	for col: Array in columns:
+		col[-1].up = true
+
+
+func score() -> int:
+	return 500 - moves + 100 * completed.size()
+
+
+func is_won() -> bool:
+	return completed.size() == 8
+
+
+## True if the cards from index down are face up, in suit and descending by one.
+func can_lift(col: int, index: int) -> bool:
+	var pile: Array = columns[col]
+	if index < 0 or index >= pile.size() or not pile[index].up:
+		return false
+	for i in range(index, pile.size() - 1):
+		if pile[i].suit != pile[i + 1].suit or pile[i].rank != pile[i + 1].rank + 1:
+			return false
+	return true
+
+
+func can_move(from: int, index: int, to: int) -> bool:
+	if from == to or not can_lift(from, index):
+		return false
+	return columns[to].is_empty() or columns[to][-1].rank == columns[from][index].rank + 1
+
+
+func move(from: int, index: int, to: int) -> bool:
+	if not can_move(from, index, to):
+		return false
+	_remember()
+	moves += 1
+	columns[to].append_array(columns[from].slice(index))
+	columns[from].resize(index)
+	_settle(from)
+	_settle(to)
+	return true
+
+
+## Best destination for a tapped card: same suit, then any suit, then empty. -1 if none.
+func best_target(from: int, index: int) -> int:
+	var best := -1
+	var best_value := 0
+	for to in COLUMNS:
+		if not can_move(from, index, to):
+			continue
+		var value := 1
+		if not columns[to].is_empty():
+			value = 3 if columns[to][-1].suit == columns[from][index].suit else 2
+		elif index == 0:
+			continue  # Moving a whole column to an empty one achieves nothing.
+		if value > best_value:
+			best_value = value
+			best = to
+	return best
+
+
+func has_empty_column() -> bool:
+	return columns.any(func(c: Array) -> bool: return c.is_empty())
+
+
+func deal() -> bool:
+	if stock.is_empty() or has_empty_column():
+		return false
+	_remember()
+	moves += 1
+	for col: Array in columns:
+		var card: Dictionary = stock.pop_back()
+		card.up = true
+		col.append(card)
+	for c in COLUMNS:
+		_settle(c)
+	return true
+
+
+func undo() -> bool:
+	if history.is_empty():
+		return false
+	var state: Dictionary = history.pop_back()
+	columns = state.columns
+	stock = state.stock
+	completed = state.completed
+	moves += 1  # An undo costs a point too.
+	return true
+
+
+func _remember() -> void:
+	history.append({
+		"columns": columns.duplicate(true),
+		"stock": stock.duplicate(true),
+		"completed": completed.duplicate(true),
+	})
+
+
+## Removes a finished 13-to-1 run, then turns over a newly exposed card.
+func _settle(c: int) -> void:
+	var pile: Array = columns[c]
+	var start := pile.size() - 13
+	if start >= 0 and pile[start].rank == 13 and can_lift(c, start):
+		completed.append(pile.slice(start))
+		pile.resize(start)
+	if not pile.is_empty():
+		pile[-1].up = true
