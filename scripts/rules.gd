@@ -2,7 +2,7 @@ extends RefCounted
 ## Jacobs Ladder rules (Spider Solitaire with ranks 1-13). No visuals in here.
 ## A card is {id, suit, rank, up}. The last card in an array is the top one.
 
-const SUITS: Array[String] = ["olivebranch", "cross", "crown", "flame"]
+const SUITS: Array[String] = ["olivebranch", "pomegranate", "cross", "crown"]
 const COLUMNS := 10
 
 var suit_count := 1

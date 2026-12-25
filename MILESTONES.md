@@ -10,6 +10,11 @@ A Spider Solitaire style game built in Godot 4.8. Rules reference: https://en.wi
 - [x] Spider rules: 1, 2 or 4 suits, dealing, completed runs, undo, score
 - [x] Drag or tap to move; layouts for landscape and portrait screens
 
+## Suits in the game
+
+`SUITS` in `scripts/rules.gd` sets the four suits, in order: one-suit games use the first and two-suit games the first two.
+Pomegranate took the place of Flame, as both are red. Flame's placeholder files are still in `assets`.
+
 ## Later
 
 - [ ] Web build hosted on GitHub, tested on a real phone and tablet
@@ -34,10 +39,13 @@ that shows when cards overlap. `tools/make_cards.py` regenerates the placeholder
 | Top-left corner, above the olive sprig | 65, 65 | 370, 350 |
 | Top-right corner, above the olive sprig | 1326, 65 | 1631, 350 |
 
+`assets/cards/pomegranate_template.png` (1664 x 2496) is made the same way from `suit-pomegranate.jpg`. Its clear areas
+are in `DESIGNS` in `tools/make_card.py`; each new suit needs an entry there.
+
 ## Finished cards
 
 `python3 tools/make_card.py olivebranch 1 2` builds cards 1 and 2 from the template, their paintings
-(`suit_olivebranch_card01art.jpg` and so on) and `card_verses.txt`. Verses are quoted from the KJV.
+(`suit_olivebranch_card01art.jpg` and so on) and `card_verses.txt`. A suit can have its own list, such as `card_verses-pomegranate.txt`. Verses are quoted from the KJV.
 
 - [x] Olive Branch 1: Noah's Ark, Genesis 9:13
 - [x] Olive Branch 2: Parting of the Red Sea, Exodus 14:21-22
@@ -52,3 +60,16 @@ that shows when cards overlap. `tools/make_cards.py` regenerates the placeholder
 - [x] Olive Branch 11: Queen of Sheba Visits Solomon, 1 Kings 10:1-2
 - [x] Olive Branch 12: Elijah and the Chariot of Fire, 2 Kings 2:11
 - [x] Olive Branch 13: David's Musicians, 1 Chronicles 15:16
+- [x] Pomegranate 1: Dedication of the Temple, 2 Chronicles 5:13-14
+- [x] Pomegranate 2: Reading the Law, Ezra 7:10
+- [x] Pomegranate 3: Rebuilding the Walls, Nehemiah 4:6
+- [x] Pomegranate 4: Queen Esther, Esther 4:14
+- [x] Pomegranate 5: The Morning Stars, Job 38:7
+- [x] Pomegranate 6: The Good Shepherd, Psalm 23:2
+- [x] Pomegranate 7: Light and Wisdom, Proverbs 4:18
+- [x] Pomegranate 8: A Time for Every Season, Ecclesiastes 3:1
+- [x] Pomegranate 9: Roses and Lilies, Song of Solomon 2:1
+- [x] Pomegranate 10: The Wolf and the Lamb, Isaiah 11:6
+- [x] Pomegranate 11: The Potter and the Clay, Jeremiah 18:6
+- [x] Pomegranate 12: New Morning Mercies, Lamentations 3:22-23
+- [x] Pomegranate 13: The Healing River, Ezekiel 47:12

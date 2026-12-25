@@ -26,6 +26,12 @@ SUITS = {
         '<path transform="translate(55 37) rotate(222) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/>'
         '<path transform="translate(60 31) rotate(22) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/>'
         '<path transform="translate(68 22) rotate(-62) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/></g>'),
+    "pomegranate": ("#8f1d36", "EXODUS 28:34",
+        '<path d="M50 34C72 32 84 46 84 62C84 80 69 92 50 92C31 92 16 80 16 62C16 46 28 32 50 34Z"/>'
+        '<path d="M40 38L30 9L43 20L50 6L57 20L70 9L60 38Z"/>'
+        '<path d="M50 46C64 48 70 56 70 64C70 74 61 81 50 81C39 81 30 74 30 64C30 56 36 48 50 46Z" fill="{c}"/>'
+        '<circle cx="50" cy="55" r="5"/><circle cx="40" cy="62" r="5"/><circle cx="60" cy="62" r="5"/>'
+        '<circle cx="50" cy="67" r="5"/><circle cx="42" cy="73" r="4"/><circle cx="58" cy="73" r="4"/>'),
     "cross": ("#1c1c22", "GALATIANS 6:14", '<path d="M42 14H58V34H78V50H58V87H42V50H22V34H42Z"/>'),
     "crown": ("#855300", "REVELATION 2:10",
         '<path d="M22 66L15 34L34 48L50 22L66 48L85 34L78 66Z"/><path d="M22 71H78V80H22Z"/>'
