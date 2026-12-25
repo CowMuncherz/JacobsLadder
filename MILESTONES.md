@@ -5,7 +5,7 @@ A Spider Solitaire style game built in Godot 4.8. Rules reference: https://en.wi
 ## Milestone 1: example cards and basic play
 
 - [x] Card values 1 to 13 instead of ace, jack, queen, king
-- [x] Four placeholder suits with KJV references: Dove (Matthew 3:16), Cross (Galatians 6:14), Crown (Revelation 2:10), Flame (Acts 2:3)
+- [x] Four placeholder suits with KJV references: Olive Branch (Genesis 8:11), Cross (Galatians 6:14), Crown (Revelation 2:10), Flame (Acts 2:3)
 - [x] Rank in the top-left corner, suit in the top-right, high contrast
 - [x] Spider rules: 1, 2 or 4 suits, dealing, completed runs, undo, score
 - [x] Drag or tap to move; layouts for landscape and portrait screens
@@ -17,6 +17,38 @@ A Spider Solitaire style game built in Godot 4.8. Rules reference: https://en.wi
 
 ## Replacing the artwork
 
-Put a PNG in `assets/cards` with the card's name, such as `dove_01.png` or `back.png`. It is used in place of the
-SVG of the same name. Keep the 5:7 shape and leave the top 30% for rank and suit: that strip is all
+Put a PNG in `assets/cards` with the card's name, such as `olivebranch_01.png` or `back.png`. It is used in place of the
+SVG of the same name. Keep the 1696 x 2528 shape (`SHAPE` in `scripts/board.gd`), turn on Mipmaps > Generate in
+Godot's Import tab so it stays smooth when small, and leave the top 30% for rank and suit: that strip is all
 that shows when cards overlap. `tools/make_cards.py` regenerates the placeholder set.
+
+## Suit templates
+
+`assets/cards/olivebranch_template.png` is the blank Olive Branch card. It is made from `suit-olivebranch.jpg` by
+`python3 tools/make_template.py olivebranch`. Clear areas on it, in pixels on the 1696 x 2528 card:
+
+| Area | Left, top | Right, bottom |
+| --- | --- | --- |
+| Picture (inside the arch, which curves in above y = 800) | 250, 259 | 1445, 1978 |
+| Name panel | 230, 2099 | 1470, 2385 |
+| Top-left corner, above the olive sprig | 65, 65 | 370, 350 |
+| Top-right corner, above the olive sprig | 1326, 65 | 1631, 350 |
+
+## Finished cards
+
+`python3 tools/make_card.py olivebranch 1 2` builds cards 1 and 2 from the template, their paintings
+(`suit_olivebranch_card01art.jpg` and so on) and `card_verses.txt`. Verses are quoted from the KJV.
+
+- [x] Olive Branch 1: Noah's Ark, Genesis 9:13
+- [x] Olive Branch 2: Parting of the Red Sea, Exodus 14:21-22
+- [x] Olive Branch 3: Aaron Tending the Lamps, Leviticus 24:2-4
+- [x] Olive Branch 4: Giant Cluster of Grapes, Numbers 13:23
+- [x] Olive Branch 5: Moses on Mount Nebo, Deuteronomy 34:1-4
+- [x] Olive Branch 6: Crossing the River Jordan, Joshua 3:17
+- [x] Olive Branch 7: Deborah Beneath the Palm, Judges 4:4-5
+- [x] Olive Branch 8: Ruth and Naomi in the Field, Ruth 2:2
+- [x] Olive Branch 9: David Anointed by Samuel, 1 Samuel 16:13
+- [x] Olive Branch 10: David Dancing for the Ark, 2 Samuel 6:14-15
+- [x] Olive Branch 11: Queen of Sheba Visits Solomon, 1 Kings 10:1-2
+- [x] Olive Branch 12: Elijah and the Chariot of Fire, 2 Kings 2:11
+- [x] Olive Branch 13: David's Musicians, 1 Chronicles 15:16

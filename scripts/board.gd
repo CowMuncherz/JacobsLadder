@@ -5,6 +5,7 @@ extends Node2D
 const Rules := preload("res://scripts/rules.gd")
 const TABLE := Color("1f4d3a")
 const SLOT := Color(1, 1, 1, 0.16)
+const SHAPE := 2528.0 / 1696.0  ## Card height for a width of 1, as in the final artwork.
 const STRIP := 0.43  ## Part of the card width that shows rank and suit: keep it visible.
 
 var game := Rules.new()
@@ -13,7 +14,7 @@ var faces: Array = []
 var icons: Array[Texture2D] = []
 var back: Texture2D
 
-var card := Vector2(100, 140)
+var card := Vector2(100, 100 * SHAPE)
 var column_x: Array[float] = []
 var slot_x: Array[float] = []  ## Column positions at full card size.
 var slot_width := 100.0
@@ -83,8 +84,8 @@ func _layout() -> void:
 	var slots := 10.0 if portrait else 11.25  # Landscape keeps a side rail for the stock.
 	card.x = (size.x - margin * 2.0) / (slots + gap * (slots - 1.0))
 	if not portrait:
-		card.x = minf(card.x, (size.y - bar_height) * 0.3 / 1.4)
-	card.y = card.x * 1.4
+		card.x = minf(card.x, (size.y - bar_height) * 0.3 / SHAPE)
+	card.y = card.x * SHAPE
 	var step := card.x * (1.0 + gap)
 	var left := (size.x - (step * slots - card.x * gap)) / 2.0
 	for c in 10:
@@ -144,12 +145,12 @@ func _draw() -> void:
 func _fit_cards() -> void:
 	var width := slot_width
 	for pile: Array in game.columns:
-		var units := 1.4
+		var units := SHAPE
 		for i in pile.size() - 1:
 			units += STRIP if pile[i].up else 0.17 * 0.45
 		width = minf(width, (bottom - top) / units)
 	width = maxf(width, slot_width * 0.55)
-	card = Vector2(width, width * 1.4)
+	card = Vector2(width, width * SHAPE)
 	column_x.clear()
 	for x in slot_x:
 		column_x.append(x + (slot_width - width) / 2.0)
