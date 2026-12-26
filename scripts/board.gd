@@ -1,15 +1,23 @@
 extends Node2D
 ## Draws the table, handles mouse/touch input and animates cards.
-## Card art is loaded by name from assets/cards: <suit>_<rank>.png if present, else .svg
+## Cards are shown from the half-size copies in assets/cards/small; inspector.gd loads the full size.
 
 const Rules := preload("res://scripts/rules.gd")
-const TABLE := Color("1f4d3a")
-const SLOT := Color(1, 1, 1, 0.16)
+const MainMenu := preload("res://scripts/main_menu.gd")
+const Collection := preload("res://scripts/collection.gd")
+const Screen := preload("res://scripts/screen.gd")
+const Inspector := preload("res://scripts/inspector.gd")
+const TABLE := preload("res://assets/screens/gameplay_background.jpg")
+const SLOT := Color(1, 1, 1, 0.3)
 const SHAPE := 2528.0 / 1696.0  ## Card height for a width of 1, as in the final artwork.
+const INKS := {"olivebranch": Color("33452b"), "pomegranate": Color("7d1a2e"), "cross": Color("1f3a73"), "crown": Color("7a4a08")}
+const SMALL := 72.0  ## Cards narrower than this get a large number and suit across the top. About 160 to an inch.
 const STRIP := 0.43  ## Part of the card width that shows rank and suit: keep it visible.
 
 var game := Rules.new()
 var sprites: Array[Sprite2D] = []
+var tags: Array[Node2D] = []  ## The large number and suit on each sprite, for small screens.
+var small := false
 var faces: Array = []
 var icons: Array[Texture2D] = []
 var back: Texture2D
@@ -26,7 +34,11 @@ var goal_pos: Array[Vector2] = []
 var goal_size := 40.0
 var ui := 1.0
 
+var pointer := Vector2.ZERO  ## Where the mouse was last seen.
 var press := {}  ## {col, index, at, dragging} while a card is held.
+var held_at := Vector2.ZERO  ## Where the mouse button or finger last went down.
+var hold: Timer  ## Runs while a finger rests on a card: the card is then shown large.
+var tip_shown := false
 var tween: Tween
 var toast_tween: Tween
 
@@ -34,43 +46,54 @@ var bar: HBoxContainer
 var info: Label
 var undo_button: Button
 var toast: Label
-var menu: ColorRect
-var menu_box: VBoxContainer
-var menu_title: Label
-var menu_text: Label
-var resume_button: Button
+var playing := false  ## A game has been started and not yet won.
+var main_menu: MainMenu
+var collection: Collection
+var inspector: Inspector
+var win: ColorRect
+var win_box: VBoxContainer
+var win_title: Label
+var win_text: Label
 
 
 func _ready() -> void:
-	RenderingServer.set_default_clear_color(TABLE)
+	RenderingServer.set_default_clear_color(Color("2b3348"))
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	back = _art("res://assets/cards/back")
+	back = load("res://assets/cards/small/back.webp")
 	for suit in Rules.SUITS:
-		icons.append(_art("res://assets/suits/" + suit))
+		icons.append(load("res://assets/suits/%s.svg" % suit))
 		var row: Array[Texture2D] = []
 		for rank in range(1, 14):
-			row.append(_art("res://assets/cards/%s_%02d" % [suit, rank]))
+			row.append(load("res://assets/cards/small/%s_%02d.webp" % [suit, rank]))
 		faces.append(row)
 	for i in 104:
 		var s := Sprite2D.new()
 		s.centered = false
 		add_child(s)
 		sprites.append(s)
+		var tag := Node2D.new()
+		tag.draw.connect(_draw_tag.bind(tag))
+		s.add_child(tag)
+		tags.append(tag)
+	hold = Timer.new()
+	hold.one_shot = true
+	hold.wait_time = 0.45
+	hold.timeout.connect(_on_hold)
+	add_child(hold)
+	OS.low_processor_usage_mode = true  # Draws only when something changes, which spares the battery.
+	get_tree().quit_on_go_back = false  # See _notification.
 	_build_ui()
 	game.new_game(1)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
-	_show_menu("Jacobs Ladder", "Build each suit down from 13 to 1.", false)
-
-
-func _art(path: String) -> Texture2D:
-	return load(path + (".png" if ResourceLoader.exists(path + ".png") else ".svg"))
+	main_menu.open(false)
 
 
 # --- Layout ---------------------------------------------------------------
 
 func _layout() -> void:
-	var size := get_viewport_rect().size
+	var area := Screen.safe_area(get_viewport_rect())
+	var size := area.size
 	var portrait := size.y > size.x
 	if portrait:
 		ui = size.x / 400.0
@@ -87,12 +110,12 @@ func _layout() -> void:
 		card.x = minf(card.x, (size.y - bar_height) * 0.3 / SHAPE)
 	card.y = card.x * SHAPE
 	var step := card.x * (1.0 + gap)
-	var left := (size.x - (step * slots - card.x * gap)) / 2.0
+	var left := area.position.x + (size.x - (step * slots - card.x * gap)) / 2.0
 	for c in 10:
 		slot_x.append(left + step * c)
 	slot_width = card.x
-	top = bar_height + margin
-	bottom = size.y - margin
+	top = area.position.y + bar_height + margin
+	bottom = area.end.y - margin
 	if portrait:
 		goal_size = card.x * 0.86
 		for i in 8:
@@ -106,14 +129,14 @@ func _layout() -> void:
 			goal_pos.append(Vector2(rail + (i % 2) * card.x * 0.54, top + (i / 2) * card.x * 0.54))
 		stock_pos = Vector2(rail, bottom - card.y)
 
-	bar.position = Vector2(margin, margin * 0.5)
+	bar.position = area.position + Vector2(margin, margin * 0.5)
 	bar.size = Vector2(size.x - margin * 2.0, bar_height - margin)
 	bar.add_theme_constant_override("separation", int(6 * ui))
 	bar.theme.default_font_size = int(16 * ui)
-	menu_box.theme.default_font_size = int(18 * ui)
-	menu_title.add_theme_font_size_override("font_size", int(34 * ui))
-	menu_box.add_theme_constant_override("separation", int(12 * ui))
-	for b in menu_box.get_children():
+	win_box.theme.default_font_size = int(18 * ui)
+	win_title.add_theme_font_size_override("font_size", int(34 * ui))
+	win_box.add_theme_constant_override("separation", int(12 * ui))
+	for b in win_box.get_children():
 		if b is Button:
 			b.custom_minimum_size = Vector2(240, 46) * ui
 	for b in bar.get_children():
@@ -124,9 +147,23 @@ func _layout() -> void:
 	_refresh(false)
 
 
+## Fills the screen with the background picture, turned on its side for a tall screen.
+func _draw_table() -> void:
+	var size := get_viewport_rect().size
+	var tall := size.y > size.x
+	var wide := Vector2(size.y, size.x) if tall else size
+	var picture := TABLE.get_size()
+	var part := wide / maxf(wide.x / picture.x, wide.y / picture.y)
+	if tall:
+		draw_set_transform(Vector2(size.x, 0), PI / 2.0)
+	draw_texture_rect_region(TABLE, Rect2(Vector2.ZERO, wide), Rect2((picture - part) / 2.0, part))
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw() -> void:
+	_draw_table()
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0, 0, 0, 0.12)
+	box.bg_color = Color(0, 0, 0, 0.2)
 	box.border_color = SLOT
 	box.set_border_width_all(maxi(1, int(card.x * 0.02)))
 	box.set_corner_radius_all(int(card.x * 0.07))
@@ -151,6 +188,8 @@ func _fit_cards() -> void:
 		width = minf(width, (bottom - top) / units)
 	width = maxf(width, slot_width * 0.55)
 	card = Vector2(width, width * SHAPE)
+	var pixels := get_viewport().get_final_transform().get_scale().x / maxf(1.0, DisplayServer.screen_get_scale())
+	small = slot_width * pixels < SMALL
 	column_x.clear()
 	for x in slot_x:
 		column_x.append(x + (slot_width - width) / 2.0)
@@ -217,6 +256,12 @@ func _place(data: Dictionary, target: Vector2, z: int, animate: bool, delay: flo
 	s.show()
 	s.texture = faces[data.suit][data.rank - 1] if data.up else back
 	s.scale = card / s.texture.get_size()
+	var tag := tags[data.id]
+	tag.visible = small and data.up
+	if tag.visible:
+		tag.scale = Vector2.ONE / s.scale  # Drawn at screen size, so that it stays sharp.
+		tag.set_meta("card", data)
+		tag.queue_redraw()
 	if not animate or was_hidden or s.position.distance_to(target) < 1.0:
 		s.position = target
 		s.z_index = z
@@ -226,16 +271,122 @@ func _place(data: Dictionary, target: Vector2, z: int, animate: bool, delay: flo
 	tween.tween_callback(func() -> void: s.z_index = z).set_delay(delay + 0.22)
 
 
+## Covers the part of a card that shows when others lie on it.
+func _draw_tag(tag: Node2D) -> void:
+	var data: Dictionary = tag.get_meta("card", {})
+	if data.is_empty():
+		return
+	var ink: Color = INKS[Rules.SUITS[data.suit]]
+	var strip := Vector2(card.x, card.x * STRIP * 0.97)
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = Color("fffaf0")
+	paper.border_color = ink
+	paper.border_width_bottom = maxi(1, int(card.x * 0.02))
+	paper.corner_radius_top_left = int(card.x * 0.06)
+	paper.corner_radius_top_right = paper.corner_radius_top_left
+	tag.draw_style_box(paper, Rect2(Vector2.ZERO, strip))
+	var font_size := int(card.x * 0.46)
+	var baseline := strip.y / 2.0 + font_size * 0.355  # Half the height of a digit.
+	tag.draw_string(Screen.FONT, Vector2(card.x * 0.05, baseline), str(data.rank), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+	var icon := card.x * 0.33
+	tag.draw_texture_rect(icons[data.suit], Rect2(card.x * 0.96 - icon, (strip.y - icon) / 2.0, icon, icon), false)
+
+
 # --- Input (touch arrives as mouse events) ----------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
+			held_at = event.position
+			if touch and _face_up_at(held_at):
+				hold.start()
 			_press(event.position)
-		elif not press.is_empty():
-			_release()
-	elif event is InputEventMouseMotion and not press.is_empty():
-		_drag(event.position)
+		else:
+			hold.stop()
+			if not press.is_empty():
+				_release()
+	elif event is InputEventMouseMotion:
+		if event.position.distance_to(held_at) >= 8.0 * ui:
+			hold.stop()
+		if not press.is_empty():
+			_drag(event.position)
+
+
+## Touch screens have no Tab key: holding a finger on a card does the same.
+func _on_hold() -> void:
+	press = {}
+	pointer = held_at
+	_inspect_on_table()
+
+
+func _face_up_at(at: Vector2) -> bool:
+	var here := _card_at(at)
+	return here.x >= 0 and game.columns[here.x][here.y].up
+
+
+## The Back button on Android goes back one screen, and leaves the game only from the main menu.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if inspector.visible:
+		inspector.hide()
+	elif collection.visible:
+		collection.hide()
+	elif main_menu.visible:
+		get_tree().quit()
+	else:
+		win.hide()
+		main_menu.open(playing)
+
+
+## Tab opens a large view of the card under the pointer, on the table or in the collection.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		pointer = event.position
+	if not (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB):
+		return
+	if event.alt_pressed or event.ctrl_pressed or event.meta_pressed:
+		return
+	if collection.visible:
+		_inspect_in_collection(collection.card_at(pointer))
+	elif main_menu.visible or win.visible or not press.is_empty():
+		return
+	else:
+		_inspect_on_table()
+	get_viewport().set_input_as_handled()
+
+
+func _inspect_in_collection(face: Texture2D) -> void:
+	if face:
+		var cards := collection.shown_cards()
+		inspector.open(cards, cards.find(face))
+
+
+func _inspect_on_table() -> void:
+	var cards: Array[Texture2D] = []
+	var first := -1
+	var here := _card_at(pointer)
+	for c in game.columns.size():
+		for i in game.columns[c].size():
+			var data: Dictionary = game.columns[c][i]
+			if data.up:  # Face-down cards stay secret.
+				if here == Vector2i(c, i):
+					first = cards.size()
+				cards.append(faces[data.suit][data.rank - 1])
+	if first >= 0:
+		inspector.open(cards, first)
+	else:
+		_say("Point at a face-up card, then press Tab")
+
+
+## The column and place of the table card at a point, or (-1, -1) if there is none.
+func _card_at(at: Vector2) -> Vector2i:
+	for c in game.columns.size():
+		var spots := _column_positions(c)
+		for i in range(spots.size() - 1, -1, -1):
+			if Rect2(spots[i], card).has_point(at):
+				return Vector2i(c, i)
+	return Vector2i(-1, -1)
 
 
 func _press(at: Vector2) -> void:
@@ -300,10 +451,12 @@ func _deal() -> void:
 
 func _check_win() -> void:
 	if game.is_won():
-		_show_menu("You won!", "Score %d in %d moves" % [game.score(), game.moves], false)
+		playing = false
+		win_text.text = "Score %d in %d moves" % [game.score(), game.moves]
+		win.show()
 
 
-# --- Buttons and menu -------------------------------------------------------
+# --- Buttons and screens ----------------------------------------------------
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -311,7 +464,7 @@ func _build_ui() -> void:
 	bar = HBoxContainer.new()
 	bar.theme = Theme.new()
 	layer.add_child(bar)
-	_button(bar, "New", func() -> void: _show_menu("New game", "Your current game will end.", true))
+	_button(bar, "Menu", func() -> void: main_menu.open(playing))
 	undo_button = _button(bar, "Undo", func() -> void:
 		game.undo()
 		_refresh())
@@ -332,24 +485,43 @@ func _build_ui() -> void:
 	toast.modulate.a = 0.0
 	layer.add_child(toast)
 
-	menu = ColorRect.new()
-	menu.color = Color(0.03, 0.08, 0.07, 0.88)
-	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(menu)
+	win = ColorRect.new()
+	win.color = Color(0.02, 0.04, 0.09, 0.88)
+	win.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	win.hide()
+	layer.add_child(win)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu.add_child(center)
-	menu_box = VBoxContainer.new()
-	menu_box.theme = Theme.new()
-	center.add_child(menu_box)
-	menu_title = Label.new()
-	menu_text = Label.new()
-	for label: Label in [menu_title, menu_text]:
+	win.add_child(center)
+	win_box = VBoxContainer.new()
+	win_box.theme = Theme.new()
+	center.add_child(win_box)
+	win_title = Label.new()
+	win_title.text = "You won!"
+	win_text = Label.new()
+	for label: Label in [win_title, win_text]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		menu_box.add_child(label)
-	for entry: Array in [["1 suit - easy", 1], ["2 suits - medium", 2], ["4 suits - hard", 4]]:
-		_button(menu_box, entry[0], func() -> void: _start(entry[1]))
-	resume_button = _button(menu_box, "Keep playing", func() -> void: menu.hide())
+		win_box.add_child(label)
+	_button(win_box, "Play again", func() -> void: _start(game.suit_count))
+	_button(win_box, "Main menu", func() -> void:
+		win.hide()
+		main_menu.open(false))
+
+	main_menu = MainMenu.new()
+	layer.add_child(main_menu)
+	main_menu.chosen.connect(_start)
+	main_menu.resumed.connect(main_menu.hide)
+	collection = Collection.new()
+	collection.faces = faces
+	collection.icons = icons
+	collection.hide()
+	layer.add_child(collection)
+	main_menu.collection_opened.connect(collection.show)
+	collection.closed.connect(collection.hide)
+	collection.card_clicked.connect(_inspect_in_collection)
+	inspector = Inspector.new()
+	inspector.hide()
+	layer.add_child(inspector)
 
 
 func _button(parent: Node, text: String, action: Callable) -> Button:
@@ -359,27 +531,27 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 	b.pressed.connect(action)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color = {"normal": Color("2f7358"), "hover": Color("3a8a6a"), "pressed": Color("24594a"), "disabled": Color("29594a")}[state]
+		style.bg_color = {"normal": Color("1b2a4d"), "hover": Color("33466f"), "pressed": Color("121c36"), "disabled": Color("1b2a4d", 0.5)}[state]
+		style.border_color = Color("d9b577", 0.35 if state == "disabled" else 1.0)
+		style.set_border_width_all(1)
 		style.set_corner_radius_all(8)
 		b.add_theme_stylebox_override(state, style)
 	parent.add_child(b)
 	return b
 
 
-func _show_menu(title: String, text: String, can_resume: bool) -> void:
-	menu_title.text = title
-	menu_text.text = text
-	resume_button.visible = can_resume
-	menu.show()
-
-
 func _start(suits: int) -> void:
-	menu.hide()
+	main_menu.hide()
+	win.hide()
+	playing = true
 	game.new_game(suits)
 	for s in sprites:
 		s.show()
 		s.position = stock_pos
 	_refresh()
+	if touch and not tip_shown:
+		tip_shown = true
+		_say("Hold a card to see it large")
 
 
 func _say(text: String) -> void:

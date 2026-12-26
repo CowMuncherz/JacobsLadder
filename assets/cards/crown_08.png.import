@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/crown_08.png-af1f1b224e7fcb43d9cdaa6a3b040e98
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

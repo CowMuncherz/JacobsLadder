@@ -15,9 +15,42 @@ A Spider Solitaire style game built in Godot 4.8. Rules reference: https://en.wi
 `SUITS` in `scripts/rules.gd` sets the four suits, in order: one-suit games use the first and two-suit games the first two.
 Pomegranate took the place of Flame, as both are red. All four suits and the card back have finished PNGs, so the placeholder SVGs are no longer used.
 
+## Milestone 2: main menu and card collection
+
+- [x] Main menu: the painting is the menu, and its painted buttons work
+- [x] Card collection: every card, filtered by suit
+- [x] Both work in landscape and portrait
+- [x] Tab shows the card under the pointer in a large view, on the table and in the collection; left and right go through the cards, any other key or a click closes it. In the collection a click or tap on a card opens it too
+
+The table is `assets/screens/gameplay_background.jpg`, trimmed to fill the screen and turned on its side in portrait.
+
+`scripts/main_menu.gd` and `scripts/collection.gd` draw the pictures in `assets/screens` (2752 x 1536). Button positions are
+pixels on those pictures, listed at the top of each script: change them there if a picture changes. The lettering is Noto Serif
+Bold, as on the cards. `tests/test_screens.gd` presses every button at several screen shapes.
+
+## Playing on phones and tablets
+
+The same controls work with a finger, with these additions:
+
+- [x] Hold a card to see it large, swipe to go through the cards, tap to close
+- [x] Very small cards get a large number and suit across the top (`SMALL` in `scripts/board.gd`)
+- [x] Controls stay clear of notches, and Android's Back button goes back one screen
+- [x] Draws only when something changes, to spare the battery
+
+## Web version
+
+`export_presets.cfg` builds the game for browsers on PCs, phones and tablets, into `build/web` (not kept in git). When `main` changes on
+GitHub, `.github/workflows/web.yml` runs the tests, builds the game and publishes it on GitHub Pages.
+
+- [x] Web build, tried in a desktop browser and in one acting as a phone
+- [ ] Published on GitHub Pages
+- [ ] Tested on a real phone and tablet
+
+The table and the collection use the half-size cards in `assets/cards/small`, made by `tools/make_small.py`; the full-size cards are loaded one at a
+time for the large view. Paintings, templates, tests and tools are left out of the download (`exclude_filter`).
+
 ## Later
 
-- [ ] Web build hosted on GitHub, tested on a real phone and tablet
 - [x] Final card artwork
 
 ## Replacing the artwork

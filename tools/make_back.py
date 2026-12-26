@@ -9,6 +9,7 @@ rounder than the game's, so the slivers of white left inside are filled with the
 import sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageStat
+from make_small import save_small
 
 CARDS = Path(__file__).resolve().parent.parent / "assets" / "cards"
 GAME_SIZE = (848, 1264)      # As in make_card.py.
@@ -48,6 +49,7 @@ def main():
     card.putalpha(mask)
     out = CARDS / "back.png"
     card.save(out, optimize=True)
+    save_small(out)
     print(f"Wrote {out} ({w} x {h})")
 
 

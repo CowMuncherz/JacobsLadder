@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from make_small import save_small
 
 CARDS = Path(__file__).resolve().parent.parent / "assets" / "cards"
 FONTS = Path("/usr/share/fonts/noto")
@@ -262,4 +263,5 @@ if __name__ == "__main__":
         result = build(sys.argv[1], number)
         out = CARDS / f"{sys.argv[1]}_{number:02d}.png"
         result.resize(GAME_SIZE, Image.Resampling.LANCZOS).save(out, optimize=True)
+        save_small(out)
         print(f"Wrote {out} ({GAME_SIZE[0]} x {GAME_SIZE[1]})")
