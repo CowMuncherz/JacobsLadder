@@ -17,11 +17,21 @@ font = TTFont(FONT); glyphs = font.getGlyphSet(); cmap = font.getBestCmap()
 
 # name: (colour, KJV reference, icon drawn in white in a 100 x 100 box; {c} = colour)
 SUITS = {
-    "dove": ("#174a9c", "MATTHEW 3:16",
-        '<path d="M85 41C80 31 68 32 62 40C54 47 40 51 30 57L10 57L18 65L11 74L34 70C50 79 73 72 78 53L91 47Z"/>'
-        '<path d="M56 48C55 31 45 19 29 13C28 29 32 43 42 55Z"/>'
-        '<path d="M66 49C73 33 71 18 62 8C51 18 46 34 49 56Z" stroke="{c}" stroke-width="3"/>'
-        '<circle cx="76" cy="42" r="2.6" fill="{c}"/>'),
+    "olivebranch": ("#3d5a2a", "GENESIS 8:11",
+        '<g transform="translate(9 5) scale(.84)"><path d="M28 92C34 66 48 42 70 20" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>'
+        '<path transform="translate(38 72) rotate(185) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/>'
+        '<path transform="translate(42 65) rotate(-5) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/>'
+        '<path transform="translate(45 54) rotate(205) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/>'
+        '<path transform="translate(50 46) rotate(10) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/>'
+        '<path transform="translate(55 37) rotate(222) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/>'
+        '<path transform="translate(60 31) rotate(22) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/>'
+        '<path transform="translate(68 22) rotate(-62) scale(1)" d="M0 0C6 -11 22 -13 34 0C22 9 8 9 0 0Z"/></g>'),
+    "pomegranate": ("#8f1d36", "EXODUS 28:34",
+        '<path d="M50 34C72 32 84 46 84 62C84 80 69 92 50 92C31 92 16 80 16 62C16 46 28 32 50 34Z"/>'
+        '<path d="M40 38L30 9L43 20L50 6L57 20L70 9L60 38Z"/>'
+        '<path d="M50 46C64 48 70 56 70 64C70 74 61 81 50 81C39 81 30 74 30 64C30 56 36 48 50 46Z" fill="{c}"/>'
+        '<circle cx="50" cy="55" r="5"/><circle cx="40" cy="62" r="5"/><circle cx="60" cy="62" r="5"/>'
+        '<circle cx="50" cy="67" r="5"/><circle cx="42" cy="73" r="4"/><circle cx="58" cy="73" r="4"/>'),
     "cross": ("#1c1c22", "GALATIANS 6:14", '<path d="M42 14H58V34H78V50H58V87H42V50H22V34H42Z"/>'),
     "crown": ("#855300", "REVELATION 2:10",
         '<path d="M22 66L15 34L34 48L50 22L66 48L85 34L78 66Z"/><path d="M22 71H78V80H22Z"/>'
@@ -30,6 +40,8 @@ SUITS = {
         '<path d="M52 10C56 30 78 40 78 62A28 27 0 0 1 22 62C22 47 32 41 34 27C41 32 45 39 45 45C52 36 54 24 52 10Z"/>'
         '<path d="M51 50C53 60 63 64 63 73A13 12 0 0 1 37 73C37 65 48 61 51 50Z" fill="{c}"/>'),
 }
+
+LABELS = {"olivebranch": "OLIVE BRANCH"}  # Suits whose printed name differs from the file name.
 
 def text(s, x, y, w, h, fill):
     """Outlined text: h tall, at most w wide, left edge x, top y."""
@@ -68,7 +80,7 @@ def main():
             body += badge(name, 147, 13, 90)                      # top-right: suit
             body += f'<path d="M20 116H230" stroke="{c}" stroke-width="2" opacity=".35"/>'
             body += badge(name, 60, 140, 130)
-            body += centred(name.upper(), 287, 200, 19, c) + centred(ref, 316, 200, 12, "#4a4a4a")
+            body += centred(LABELS.get(name, name.upper()), 287, 200, 19, c) + centred(ref, 316, 200, 12, "#4a4a4a")
             (cards / f"{name}_{rank:02d}.svg").write_text(svg(body))
     gold = "#e3bd62"
     back = (f'<rect x="2" y="2" width="246" height="346" rx="18" fill="#1b2a57" stroke="#fffdf6" stroke-width="4"/>'
