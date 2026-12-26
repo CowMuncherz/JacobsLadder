@@ -165,7 +165,8 @@ func _draw_table() -> void:
 
 func _draw() -> void:
 	_draw_table()
-	draw_string(Screen.FONT, note.position + Vector2(0, 14.0 * ui), NOTE, HORIZONTAL_ALIGNMENT_CENTER, note.size.x, int(12 * ui), Color("e6cf9f"))
+	if not inspector.visible:  # It would show through behind the large card.
+		draw_string(Screen.FONT, note.position + Vector2(0, 14.0 * ui), NOTE, HORIZONTAL_ALIGNMENT_CENTER, note.size.x, int(12 * ui), Color("e6cf9f"))
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0, 0, 0, 0.2)
 	box.border_color = SLOT
@@ -525,6 +526,7 @@ func _build_ui() -> void:
 	collection.card_clicked.connect(_inspect_in_collection)
 	inspector = Inspector.new()
 	inspector.hide()
+	inspector.visibility_changed.connect(queue_redraw)
 	layer.add_child(inspector)
 
 
