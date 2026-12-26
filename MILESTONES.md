@@ -13,7 +13,7 @@ A Spider Solitaire style game built in Godot 4.8. Rules reference: https://en.wi
 ## Suits in the game
 
 `SUITS` in `scripts/rules.gd` sets the four suits, in order: one-suit games use the first and two-suit games the first two.
-Pomegranate took the place of Flame, as both are red. Flame's placeholder files are still in `assets`.
+Pomegranate took the place of Flame, as both are red. Placeholder card SVGs are kept only for Crown and the card back; the finished suits use their PNGs.
 
 ## Later
 
@@ -46,6 +46,8 @@ are in `DESIGNS` in `tools/make_card.py`; each new suit needs an entry there.
 
 `python3 tools/make_card.py olivebranch 1 2` builds cards 1 and 2 from the template, their paintings
 (`suit_olivebranch_card01art.jpg` and so on) and `card_verses.txt`. A suit can have its own list, such as `card_verses-pomegranate.txt`. Verses are quoted from the KJV.
+The number goes in the top-left corner and the suit symbol in the top-right: a drawing copied from the template, or a painted cross for the Cross suit.
+The two small olive sprigs on the Olive Branch template are painted over on finished cards (`clear` in `DESIGNS`), leaving only the large one in the corner.
 
 - [x] Olive Branch 1: Noah's Ark, Genesis 9:13
 - [x] Olive Branch 2: Parting of the Red Sea, Exodus 14:21-22
