@@ -44,8 +44,8 @@ are in `DESIGNS` in `tools/make_card.py`; each new suit needs an entry there.
 
 ## Card back
 
-`python3 tools/make_back.py` makes `back.png` from the painting `card_back.jpg`: Jacob's ladder, Genesis 28:12. It cuts away the
-grey surface around the painted card and gives it the same size and corners as the finished cards.
+`python3 tools/make_back.py` makes `back.png` from the painting `card_back.jpg`: Jacob's ladder, Genesis 28:12. The painted
+card should fill the whole picture; the script gives it the same size and corners as the finished cards.
 
 ## Finished cards
 
