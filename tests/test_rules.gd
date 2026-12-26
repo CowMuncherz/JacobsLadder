@@ -43,6 +43,9 @@ func _init() -> void:
 	check(t.can_move(0, 0, 1), "off-suit build is legal")
 	check(not t.can_move(0, 1, 1), "wrong rank is illegal")
 	check(not t.can_lift(2, 0), "mixed-suit run cannot be lifted")
+	check(t.is_mixed_run(2, 0) and not t.is_mixed_run(2, 1) and not t.is_mixed_run(0, 0), "mixed-suit run is recognised")
+	t.columns[4] = pile([[1, 9], [0, 5]])
+	check(not t.is_mixed_run(4, 0), "cards out of order are not a mixed-suit run")
 	check(t.best_target(0, 0) == 3, "tap prefers the same suit")
 	t.columns[4] = []
 	check(t.can_move(0, 1, 4), "anything may go on an empty column")

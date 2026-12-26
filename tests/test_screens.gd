@@ -109,6 +109,27 @@ func check_hold(board: Node, at: Vector2, cards: Array, first: int, what: String
 		board.game.moves = 0
 
 
+## A stack of mixed suits stays put and says why, whether tapped or dragged, but not when held to see it large.
+func check_mixed(board: Node, what: String) -> void:
+	var kept: Array = board.game.columns[9]
+	board.game.columns[9] = [{"id": kept[0].id, "suit": 1, "rank": 6, "up": true}, {"id": kept[1].id, "suit": 0, "rank": 5, "up": true}]
+	var at: Vector2 = board._column_positions(9)[0] + Vector2(board.card.x / 2.0, 2.0)
+	for way: String in ["tap", "drag", "hold"]:
+		board.toast.text = ""
+		await touch(at, true)
+		if way == "drag":
+			await point(at + Vector2(0, 20.0 * board.ui))
+		elif way == "hold":
+			await create_timer(0.6).timeout
+		await touch(at, false)
+		check(board.toast.text.begins_with("Only cards of the same suit") == (way != "hold"), "mixed suits, %s" % way + what)
+		check(board.inspector.visible == (way == "hold"), "mixed suits shown large, %s" % way + what)
+	board.inspector.hide()
+	check(board.game.moves == 0 and board.game.columns[9].size() == 2, "mixed suits stay put" + what)
+	board.game.columns[9] = kept
+	board._refresh(false)
+
+
 ## Opens the card under the pointer and goes right through all the cards, then back past the first one.
 func check_cycle(board: Node, cards: Array, first: int, what: String) -> void:
 	var view: Control = board.inspector
@@ -213,6 +234,8 @@ func _run() -> void:
 		check(board.bar.position.y >= board.get_viewport_rect().size.y * Screen.notch.y, "bar below the notch" + at)
 		await check_hold(board, spots[-1] + board.card / 2.0, up, 3, at)
 		check(board.game.moves == 0, "holding and swiping moves no card" + at)
+		await check_mixed(board, at)
+		await point(spots[-1] + board.card / 2.0)
 		await key(KEY_TAB)
 		await press(board.bar.get_child(0))
 		check(not board.inspector.visible and not menu.visible, "a click only closes the card" + at)

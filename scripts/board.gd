@@ -40,6 +40,7 @@ var ui := 1.0
 
 var pointer := Vector2.ZERO  ## Where the mouse was last seen.
 var press := {}  ## {col, index, at, dragging} while a card is held.
+var mixed := false  ## The card pressed cannot be lifted, as the cards on it are of other suits.
 var held_at := Vector2.ZERO  ## Where the mouse button or finger last went down.
 var hold: Timer  ## Runs while a card is pressed without moving: the card is then shown large.
 var tween: Tween
@@ -313,11 +314,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_press(event.position)
 		else:
 			hold.stop()
+			_explain_mixed()
 			if not press.is_empty():
 				_release()
 	elif event is InputEventMouseMotion:
 		if event.position.distance_to(held_at) >= 8.0 * ui:
 			hold.stop()
+			_explain_mixed()
 		if not press.is_empty():
 			_drag(event.position)
 
@@ -325,6 +328,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## A long press on a card does the same as Tab, which touch screens do not have.
 func _on_hold() -> void:
 	press = {}
+	mixed = false
 	pointer = held_at
 	_inspect_on_table()
 
@@ -401,7 +405,15 @@ func _card_at(at: Vector2) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+## Says why a stack stays put, once per press. A long press shows the card large instead.
+func _explain_mixed() -> void:
+	if mixed:
+		mixed = false
+		_say("Only cards of the same suit move together")
+
+
 func _press(at: Vector2) -> void:
+	mixed = false
 	if Rect2(stock_pos, card).grow(card.x * 0.1).has_point(at):
 		_deal()
 		return
@@ -411,6 +423,8 @@ func _press(at: Vector2) -> void:
 			if Rect2(spots[i], card).has_point(at):
 				if game.can_lift(c, i):
 					press = {"col": c, "index": i, "at": at, "dragging": false}
+				else:
+					mixed = game.is_mixed_run(c, i)
 				return
 
 

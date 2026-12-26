@@ -59,6 +59,17 @@ func can_lift(col: int, index: int) -> bool:
 	return true
 
 
+## True if the cards from index down are in order, and only their different suits keep them from being lifted.
+func is_mixed_run(col: int, index: int) -> bool:
+	var pile: Array = columns[col]
+	if index < 0 or index >= pile.size() or not pile[index].up:
+		return false
+	for i in range(index, pile.size() - 1):
+		if pile[i].rank != pile[i + 1].rank + 1:
+			return false
+	return not can_lift(col, index)
+
+
 func can_move(from: int, index: int, to: int) -> bool:
 	if from == to or not can_lift(from, index):
 		return false
