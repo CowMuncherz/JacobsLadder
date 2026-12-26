@@ -2,6 +2,7 @@ extends SceneTree
 ## Run with: godot --headless --path . --script res://tests/test_rules.gd
 
 const Rules := preload("res://scripts/rules.gd")
+const Scores := preload("res://scripts/scores.gd")
 var failures := 0
 
 
@@ -73,5 +74,21 @@ func _init() -> void:
 		for group: Array in g.columns + g.completed + [g.stock]:
 			for c: Dictionary in group: ids[c.id] = true
 		check(ids.size() == 104, "all cards present")
+	# High scores, in a file of their own so that the player's are left alone.
+	Scores.path = "user://test_scores_%d.cfg" % OS.get_process_id()
+	var best := Scores.new()
+	check(best.lists == {1: [], 2: [], 4: []}, "no scores at first")
+	check(best.add(4, 1100, 200) == 0 and best.add(4, 1150, 150) == 0, "a better score comes first")
+	check(best.add(4, 1100, 200) == 2, "an equal score goes below")
+	check(best.add(4, 1120, 180) == 1 and best.add(4, 1000, 300) == 4, "scores in order")
+	check(best.add(4, 900, 400) == -1 and best.add(4, 1000, 300) == -1, "only the best five are kept")
+	check(best.add(1, 1190, 110) == 0, "each difficulty has its own list")
+	var kept := [[1150, 150], [1120, 180], [1100, 200], [1100, 200], [1000, 300]]
+	check(Scores.new().lists == {1: [[1190, 110]], 2: [], 4: kept}, "scores are saved")
+	var file := FileAccess.open(Scores.path, FileAccess.WRITE)
+	file.store_string('[best]\n1=7\n2=[[1, "x"], 3, [1010, 290]]\n')
+	file.close()
+	check(Scores.new().lists == {1: [], 2: [[1010, 290]], 4: []}, "a damaged file does no harm")
+	DirAccess.remove_absolute(Scores.path)
 	print("Rules tests: ", "ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)

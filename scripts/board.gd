@@ -6,6 +6,8 @@ const Rules := preload("res://scripts/rules.gd")
 const MainMenu := preload("res://scripts/main_menu.gd")
 const Collection := preload("res://scripts/collection.gd")
 const Screen := preload("res://scripts/screen.gd")
+const HighScores := preload("res://scripts/high_scores.gd")
+const Scores := preload("res://scripts/scores.gd")
 const Inspector := preload("res://scripts/inspector.gd")
 const TABLE := preload("res://assets/screens/gameplay_background.jpg")
 const SLOT := Color(1, 1, 1, 0.3)
@@ -16,6 +18,7 @@ const NOTE := "Long-press a card, or press Tab, to see it large"
 const STRIP := 0.43  ## Part of the card width that shows rank and suit: keep it visible.
 
 var game := Rules.new()
+var scores := Scores.new()
 var sprites: Array[Sprite2D] = []
 var tags: Array[Node2D] = []  ## The large number and suit on each sprite, for small screens.
 var small := false
@@ -50,11 +53,13 @@ var note := Rect2()  ## Where NOTE is written, below the cards.
 var playing := false  ## A game has been started and not yet won.
 var main_menu: MainMenu
 var collection: Collection
+var high_scores: HighScores
 var inspector: Inspector
 var win: ColorRect
 var win_box: VBoxContainer
 var win_title: Label
 var win_text: Label
+var win_place := -1  ## Place of the last win among the high scores, or -1.
 
 
 func _ready() -> void:
@@ -337,6 +342,8 @@ func _notification(what: int) -> void:
 		inspector.hide()
 	elif collection.visible:
 		collection.hide()
+	elif high_scores.visible:
+		high_scores.hide()
 	elif main_menu.visible:
 		get_tree().quit()
 	else:
@@ -455,9 +462,16 @@ func _deal() -> void:
 
 
 func _check_win() -> void:
-	if game.is_won():
+	if playing and game.is_won():
 		playing = false
-		win_text.text = "Score %d in %d moves" % [game.score(), game.moves]
+		win_place = scores.add(game.suit_count, game.score(), game.moves)
+		win_text.text = "Score %d in %d moves\n" % [game.score(), game.moves]
+		if win_place == 0:
+			win_text.text += "New high score!"
+		elif win_place > 0:
+			win_text.text += "Number %d on your list. " % (win_place + 1)
+		if win_place != 0:
+			win_text.text += "Your best is %d" % scores.lists[game.suit_count][0][0]
 		win.show()
 
 
@@ -508,6 +522,7 @@ func _build_ui() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		win_box.add_child(label)
 	_button(win_box, "Play again", func() -> void: _start(game.suit_count))
+	_button(win_box, "High scores", func() -> void: high_scores.open(game.suit_count, win_place))
 	_button(win_box, "Main menu", func() -> void:
 		win.hide()
 		main_menu.open(false))
@@ -524,6 +539,12 @@ func _build_ui() -> void:
 	main_menu.collection_opened.connect(collection.show)
 	collection.closed.connect(collection.hide)
 	collection.card_clicked.connect(_inspect_in_collection)
+	high_scores = HighScores.new()
+	high_scores.scores = scores
+	high_scores.hide()
+	layer.add_child(high_scores)
+	main_menu.scores_opened.connect(high_scores.open)
+	high_scores.closed.connect(high_scores.hide)
 	inspector = Inspector.new()
 	inspector.hide()
 	inspector.visibility_changed.connect(queue_redraw)

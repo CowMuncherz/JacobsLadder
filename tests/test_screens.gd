@@ -5,6 +5,7 @@ extends SceneTree
 
 const SIZES := [Vector2i(1600, 900), Vector2i(2000, 900), Vector2i(1200, 900), Vector2i(450, 975), Vector2i(768, 1024)]
 const Screen := preload("res://scripts/screen.gd")
+const Scores := preload("res://scripts/scores.gd")
 var failures := 0
 var last := Vector2.ZERO  ## Where the pointer was.
 
@@ -126,7 +127,34 @@ func _init() -> void:
 	_run()
 
 
+## Wins the game that is being played after a number of moves, and looks at the high scores.
+func check_win(board: Node, moves: int, place: int, what: String) -> void:
+	var list: Control = board.high_scores
+	var suits: int = board.game.suit_count
+	for i in 8:
+		var run := []
+		for rank in range(13, 0, -1):
+			run.append({"id": i * 13 + 13 - rank, "suit": 0, "rank": rank, "up": true})
+		board.game.completed.append(run)
+	board.game.columns = [[], [], [], [], [], [], [], [], [], []]
+	board.game.stock = []
+	board.game.moves = moves
+	board._refresh(false)
+	board._check_win()
+	check(board.win.visible and board.win_place == place, "a win takes place %d" % place + what)
+	check(("New high score" in board.win_text.text) == (place == 0), "the win is announced" + what)
+	board._check_win()
+	check(board.scores.lists[suits].count([1300 - moves, moves]) == (1 if place >= 0 else 0), "a win counts once" + what)
+	await process_frame
+	check(Rect2(Vector2.ZERO, list.size).encloses(board.win_box.get_global_rect()), "win message on screen" + what)
+	await press(board.win_box.get_child(3))
+	check(list.visible and list.latest == Vector2i(suits, place), "high scores after a win" + what)
+	await press(list.back)
+	check(not list.visible and board.win.visible, "back to the win" + what)
+
+
 func _run() -> void:
+	Scores.path = "user://test_scores_%d.cfg" % OS.get_process_id()  # Leaves the player's scores alone.
 	var board: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(board)
 	await process_frame
@@ -149,6 +177,7 @@ func _run() -> void:
 			menu = board.main_menu
 			cards = board.collection
 			check(board.touch, "touch screen")
+			check(board.scores.lists[4].size() == 5, "high scores are kept")
 		root.size = size
 		await process_frame
 		await process_frame
@@ -196,7 +225,25 @@ func _run() -> void:
 		check(menu.visible and menu.resume.visible, "menu during a game" + at)
 		check(screen.encloses(menu.resume.get_global_rect()), "keep playing on screen" + at)
 		check(screen.encloses(menu.collection.get_global_rect()), "collection button on screen" + at)
-		check(not menu.resume.get_global_rect().intersects(menu.collection.get_global_rect()), "buttons apart" + at)
+		var spaces: Array[Rect2] = [menu.resume.get_global_rect(), menu.scores.get_global_rect(), menu.collection.get_global_rect()]
+		for suits: int in menu.levels:
+			spaces.append(menu.levels[suits].get_global_rect())
+		for i in spaces.size():
+			for j in i:
+				check(not spaces[i].intersects(spaces[j]), "buttons apart" + at)
+		var list: Control = board.high_scores
+		await press(menu.scores)
+		check(list.visible and list.latest.y == -1, "high scores open" + at)
+		var letters: int = list.font_size()
+		for suits: int in list.boxes:
+			var box: Rect2 = list.boxes[suits]
+			check(screen.encloses(box) and box.position.y >= list.note.end.y and box.position.y >= list.back.get_global_rect().end.y, "score lists on screen" + at)
+			check(Screen.FONT.get_string_size(list.LEVELS[suits], HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x <= box.size.x * 0.95, "difficulty fits its box" + at)
+			check(letters * 1.7 + Screen.FONT.get_string_size("1234  1234 moves", HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x <= box.size.x * 0.86, "scores fit their box" + at)
+		await key(KEY_TAB)
+		check(not board.inspector.visible, "no card on the high scores" + at)
+		await press(list.back)
+		check(not list.visible and menu.visible, "back from the high scores" + at)
 		await press(menu.collection)
 		check(cards.visible, "collection opens" + at)
 		check(Screen.FONT.get_string_size(cards.NOTE, HORIZONTAL_ALIGNMENT_LEFT, -1, cards.note_size).x <= cards.note.size.x, "collection note fits the width" + at)
@@ -252,11 +299,21 @@ func _run() -> void:
 			menu.hide()
 			board.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 			check(menu.visible and menu.resume.visible, "Back leaves the table" + at)
+			board.high_scores.open()
+			board.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+			check(not board.high_scores.visible and menu.visible, "Back leaves the high scores" + at)
 			cards.show()
 		await press(cards.back)
 		check(not cards.visible and menu.visible, "back to the menu" + at)
 		await press(menu.resume)
 		check(not menu.visible and board.game.suit_count == 4, "keep playing" + at)
+		board.scores.lists[4] = []
+		var tries := {200: 0, 150: 0, 180: 1, 210: 3, 220: 4, 300: -1}
+		for moves: int in tries:
+			await check_win(board, moves, tries[moves], at)
+			await press(board.win_box.get_child(2))
+			check(board.playing and not board.win.visible, "play again" + at)
+	DirAccess.remove_absolute(Scores.path)
 	check(rounds == (only.size() if only else SIZES.size()) * 2, "every shape was tried")
 	print("Screen tests: ", "ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)

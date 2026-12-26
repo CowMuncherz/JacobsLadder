@@ -28,6 +28,14 @@ The table is `assets/screens/gameplay_background.jpg`, trimmed to fill the scree
 pixels on those pictures, listed at the top of each script: change them there if a picture changes. The lettering is Noto Serif
 Bold, as on the cards. `tests/test_screens.gd` presses every button at several screen shapes.
 
+## High scores
+
+- [x] The five best finished games for each difficulty, on a screen of their own, opened from the main menu or after a win
+- [x] The win message says whether it is a new high score
+
+`scripts/scores.gd` keeps them in `user://high_scores.cfg`: on the device itself, or in the browser for the web version. They are not shared
+between devices. The frame around this screen and the card collection is drawn by `scripts/framed.gd`.
+
 ## Playing on phones and tablets
 
 The same controls work with a finger, with these additions:
@@ -43,7 +51,7 @@ The same controls work with a finger, with these additions:
 GitHub, `.github/workflows/web.yml` runs the tests, builds the game and publishes it on GitHub Pages.
 
 - [x] Web build, tried in a desktop browser and in one acting as a phone
-- [ ] Published on GitHub Pages
+- [x] Published on GitHub Pages: https://cowmuncherz.github.io/JacobsLadder/
 - [ ] Tested on a real phone and tablet
 
 The table and the collection use the half-size cards in `assets/cards/small`, made by `tools/make_small.py`; the full-size cards are loaded one at a

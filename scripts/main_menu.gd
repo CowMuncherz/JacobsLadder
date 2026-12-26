@@ -4,16 +4,18 @@ extends "res://scripts/screen.gd"
 signal chosen(suits: int)
 signal collection_opened
 signal resumed
+signal scores_opened
 
 const MENU := preload("res://assets/screens/main_menu.jpg")
 const LEVELS := {1: Rect2(887, 679, 977, 174), 2: Rect2(887, 878, 977, 173), 4: Rect2(887, 1077, 977, 173)}
 const COLLECTION := Rect2(2466, 1287, 232, 212)
-const RESUME := Rect2(64, 1350, 424, 120)  ## Not on the picture: drawn only while a game is waiting.
+const SCORES := Rect2(64, 1350, 424, 120)  ## Not on the picture: drawn on it, as is "Keep playing" above it while a game is waiting.
 const BOTTOM_WIDTH := 658.0  ## On portrait screens, the part of the picture shown below the menu.
 
 var levels := {}
 var collection: Button
 var resume: Button
+var scores: Button
 var blurred: Texture2D
 var main := Rect2()    ## Where the menu part of the picture goes on the screen...
 var source := Rect2()  ## ...and what part that is.
@@ -25,6 +27,7 @@ func _build() -> void:
 	for suits: int in LEVELS:
 		levels[suits] = painted_button(func() -> void: chosen.emit(suits))
 	collection = painted_button(func() -> void: collection_opened.emit())
+	scores = painted_button(func() -> void: scores_opened.emit(), "High scores")
 	resume = painted_button(func() -> void: resumed.emit(), "Keep playing")
 	resume.hide()
 	var small := MENU.get_image()  # A soft copy, to continue the picture past its edges.
@@ -61,12 +64,14 @@ func _layout() -> void:
 		place(levels[suits], rect.grow(-rect.size.y * 0.03), rect.size.y * 0.2)
 	var spot := _on_screen(COLLECTION, lower, lower_source)
 	place(collection, spot, spot.size.y * 0.3)
-	var plate := _on_screen(RESUME, main, source)
+	var plate := _on_screen(SCORES, main, source)
 	if is_portrait():
 		plate.size = Vector2(0.42, 0.42 * PLATE.size.y / PLATE.size.x) * size.x
 		plate.position = Vector2(size.x * 0.05, spot.end.y - plate.size.y)
-	resume.add_theme_font_size_override("font_size", int(plate.size.y * 0.36))
-	place(resume, plate)
+	for button: Button in [scores, resume]:
+		button.add_theme_font_size_override("font_size", int(plate.size.y * 0.36))
+		place(button, plate)
+		plate.position.y -= plate.size.y * 1.15
 	queue_redraw()
 
 
@@ -87,8 +92,9 @@ func _draw() -> void:
 	else:
 		piece(MENU, main, source)
 		_continue_sides()
-	if resume.visible:
-		piece(FRAME, Rect2(resume.position, resume.size), PLATE)
+	for button: Button in [scores, resume]:
+		if button.visible:
+			piece(FRAME, Rect2(button.position, button.size), PLATE)
 
 
 ## Fills the space around a picture of another shape than the screen: its mirrored edge, which
