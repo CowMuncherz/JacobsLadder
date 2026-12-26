@@ -58,9 +58,11 @@ var high_scores: HighScores
 var inspector: Inspector
 var win: ColorRect
 var win_box: VBoxContainer
-var win_title: Label
 var win_text: Label
 var win_place := -1  ## Place of the last win among the high scores, or -1.
+var stuck: ColorRect  ## Shown when no moves are left. It stays open below the main menu.
+var stuck_box: VBoxContainer
+var stuck_text: Label
 
 
 func _ready() -> void:
@@ -141,12 +143,13 @@ func _layout() -> void:
 	bar.size = Vector2(size.x - margin * 2.0, bar_height - margin)
 	bar.add_theme_constant_override("separation", int(6 * ui))
 	bar.theme.default_font_size = int(16 * ui)
-	win_box.theme.default_font_size = int(18 * ui)
-	win_title.add_theme_font_size_override("font_size", int(34 * ui))
-	win_box.add_theme_constant_override("separation", int(12 * ui))
-	for b in win_box.get_children():
-		if b is Button:
-			b.custom_minimum_size = Vector2(240, 46) * ui
+	for box: VBoxContainer in [win_box, stuck_box]:
+		box.theme.default_font_size = int(18 * ui)
+		box.get_child(0).add_theme_font_size_override("font_size", int(34 * ui))
+		box.add_theme_constant_override("separation", int(12 * ui))
+		for b in box.get_children():
+			if b is Button:
+				b.custom_minimum_size = Vector2(240, 46) * ui
 	for b in bar.get_children():
 		if b is Button:
 			b.custom_minimum_size.x = 64 * ui
@@ -365,7 +368,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if collection.visible:
 		_inspect_in_collection(collection.card_at(pointer))
-	elif main_menu.visible or win.visible or not press.is_empty():
+	elif main_menu.visible or win.visible or stuck.visible or not press.is_empty():
 		return
 	else:
 		_inspect_on_table()
@@ -461,7 +464,7 @@ func _release() -> void:
 	if to >= 0:
 		game.move(held.col, held.index, to)
 	_refresh()
-	_check_win()
+	_check_end()
 
 
 func _deal() -> void:
@@ -472,10 +475,11 @@ func _deal() -> void:
 	else:
 		game.deal()
 		_refresh()
-		_check_win()
+		_check_end()
 
 
-func _check_win() -> void:
+## Shows a message if the game is won, or if no moves are left.
+func _check_end() -> void:
 	if playing and game.is_won():
 		playing = false
 		win_place = scores.add(game.suit_count, game.score(), game.moves)
@@ -487,6 +491,15 @@ func _check_win() -> void:
 		if win_place != 0:
 			win_text.text += "Your best is %d" % scores.lists[game.suit_count][0][0]
 		win.show()
+	elif playing and game.is_stuck():
+		stuck_text.text = "Score %d in %d moves\nUndo to try another way, or start again" % [game.score(), game.moves]
+		stuck.show()
+
+
+func _undo() -> void:
+	stuck.hide()
+	game.undo()
+	_refresh()
 
 
 # --- Buttons and screens ----------------------------------------------------
@@ -498,9 +511,7 @@ func _build_ui() -> void:
 	bar.theme = Theme.new()
 	layer.add_child(bar)
 	_button(bar, "Menu", func() -> void: main_menu.open(playing))
-	undo_button = _button(bar, "Undo", func() -> void:
-		game.undo()
-		_refresh())
+	undo_button = _button(bar, "Undo", _undo)
 	info = Label.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -518,28 +529,21 @@ func _build_ui() -> void:
 	toast.modulate.a = 0.0
 	layer.add_child(toast)
 
-	win = ColorRect.new()
-	win.color = Color(0.02, 0.04, 0.09, 0.88)
-	win.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	win.hide()
-	layer.add_child(win)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	win.add_child(center)
-	win_box = VBoxContainer.new()
-	win_box.theme = Theme.new()
-	center.add_child(win_box)
-	win_title = Label.new()
-	win_title.text = "You won!"
-	win_text = Label.new()
-	for label: Label in [win_title, win_text]:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		win_box.add_child(label)
+	win_box = _message(layer, "You won!")
+	win = win_box.get_parent().get_parent()
+	win_text = win_box.get_child(1)
 	_button(win_box, "Play again", func() -> void: _start(game.suit_count))
 	_button(win_box, "High scores", func() -> void: high_scores.open(game.suit_count, win_place))
 	_button(win_box, "Main menu", func() -> void:
 		win.hide()
 		main_menu.open(false))
+
+	stuck_box = _message(layer, "No moves left")
+	stuck = stuck_box.get_parent().get_parent()
+	stuck_text = stuck_box.get_child(1)
+	_button(stuck_box, "Undo", _undo)
+	_button(stuck_box, "New game", func() -> void: _start(game.suit_count))
+	_button(stuck_box, "Main menu", func() -> void: main_menu.open(true))
 
 	main_menu = MainMenu.new()
 	layer.add_child(main_menu)
@@ -565,6 +569,27 @@ func _build_ui() -> void:
 	layer.add_child(inspector)
 
 
+## A hidden message that covers the table: a title and a line of text, in a box that buttons can be added to.
+func _message(layer: CanvasLayer, title: String) -> VBoxContainer:
+	var cover := ColorRect.new()
+	cover.color = Color(0.02, 0.04, 0.09, 0.88)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.hide()
+	layer.add_child(cover)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(center)
+	var box := VBoxContainer.new()
+	box.theme = Theme.new()
+	center.add_child(box)
+	for text: String in [title, ""]:
+		var label := Label.new()
+		label.text = text
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(label)
+	return box
+
+
 func _button(parent: Node, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -584,6 +609,7 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 func _start(suits: int) -> void:
 	main_menu.hide()
 	win.hide()
+	stuck.hide()
 	playing = true
 	game.new_game(suits)
 	for s in sprites:

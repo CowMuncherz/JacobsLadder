@@ -63,6 +63,38 @@ func _init() -> void:
 	t.undo()
 	check(t.completed.is_empty() and t.columns[5].size() == 13 and not t.columns[5][0].up, "undo restores")
 
+	# No moves left: the deck is dealt out and no card can go anywhere useful.
+	var e := Rules.new()
+	e.new_game(4, 1)
+	check(not e.is_stuck(), "a new game is not stuck")
+	for c in 10:
+		e.columns[c] = pile([[0, 13], [c % 4, 1 + c % 2 * 4]])
+	check(not e.is_stuck(), "not stuck while there are cards to deal")
+	e.stock = []
+	check(e.is_stuck(), "stuck without a move or a deal")
+	e.columns[3] = pile([[1, 13], [2, 6]])
+	check(not e.is_stuck(), "not stuck while a card fits on another suit")
+	e.columns[3] = pile([[0, 7], [1, 6], [0, 9]])
+	check(e.is_stuck(), "covered cards are no use")
+	e.columns[3] = []
+	check(not e.is_stuck(), "not stuck with an empty column to use")
+	for c in 10:
+		e.columns[c] = pile([[0, 13]]) if c < 5 else []
+	check(e.is_stuck(), "moving a whole column to an empty one is no use")
+	for c in 10:
+		e.columns[c] = pile([[0, 13], [0, 1]])
+	e.columns[0] = pile([[0, 2]])
+	e.columns[1] = pile([[0, 4], [0, 1]])
+	check(not e.is_stuck() and e.move(1, 1, 0), "one move is left")
+	e.columns[1] = pile([[0, 4]])
+	check(e.is_stuck(), "stuck after the last move")
+	e.undo()
+	check(not e.is_stuck(), "undo gets out of it")
+	for i in 8:
+		e.completed.append([])
+	e.columns = [[], [], [], [], [], [], [], [], [], []]
+	check(not e.is_stuck(), "a won game is not stuck")
+
 	# Random play: no card may ever be lost or duplicated.
 	for s in 200:
 		var g := Rules.new()

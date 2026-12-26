@@ -124,6 +124,17 @@ func deal() -> bool:
 	return true
 
 
+## True if nothing is left to do but undo: no deal, and no card that can go anywhere useful.
+func is_stuck() -> bool:
+	if is_won() or not (stock.is_empty() or has_empty_column()):
+		return false
+	for from in COLUMNS:
+		for index in columns[from].size():
+			if best_target(from, index) >= 0:
+				return false
+	return true
+
+
 func undo() -> bool:
 	if history.is_empty():
 		return false

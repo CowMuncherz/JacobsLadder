@@ -161,10 +161,10 @@ func check_win(board: Node, moves: int, place: int, what: String) -> void:
 	board.game.stock = []
 	board.game.moves = moves
 	board._refresh(false)
-	board._check_win()
+	board._check_end()
 	check(board.win.visible and board.win_place == place, "a win takes place %d" % place + what)
 	check(("New high score" in board.win_text.text) == (place == 0), "the win is announced" + what)
-	board._check_win()
+	board._check_end()
 	check(board.scores.lists[suits].count([1300 - moves, moves]) == (1 if place >= 0 else 0), "a win counts once" + what)
 	await process_frame
 	check(Rect2(Vector2.ZERO, list.size).encloses(board.win_box.get_global_rect()), "win message on screen" + what)
@@ -172,6 +172,49 @@ func check_win(board: Node, moves: int, place: int, what: String) -> void:
 	check(list.visible and list.latest == Vector2i(suits, place), "high scores after a win" + what)
 	await press(list.back)
 	check(not list.visible and board.win.visible, "back to the win" + what)
+
+
+## Makes the last move there is, then tries every way on from the message that no moves are left.
+func check_stuck(board: Node, what: String) -> void:
+	var menu: Control = board.main_menu
+	var suits: int = board.game.suit_count
+	var kings := []
+	for c in 10:
+		kings.append([{"id": c, "suit": 0, "rank": 13, "up": true}])
+	kings[0].append({"id": 10, "suit": 0, "rank": 5, "up": true})
+	kings[1].append({"id": 11, "suit": 0, "rank": 2, "up": true})
+	kings[2].append({"id": 12, "suit": 0, "rank": 1, "up": true})
+	kings[1][0].rank = 9
+	board.game.columns = kings
+	board.game.stock = []
+	board.game.history = []
+	board._refresh(false)
+	board._check_end()
+	check(not board.stuck.visible, "no message while a move is left" + what)
+	var at: Vector2 = board._column_positions(2)[1] + board.card / 2.0
+	await touch(at, true)
+	await touch(at, false)
+	check(board.game.columns[1].size() == 3 and board.stuck.visible and not board.win.visible, "the last move brings up the message" + what)
+	check("Score %d in %d moves" % [board.game.score(), board.game.moves] in board.stuck_text.text, "the message gives the score" + what)
+	await process_frame
+	check(Rect2(Vector2.ZERO, menu.size).encloses(board.stuck_box.get_global_rect()), "no moves message on screen" + what)
+	await point(at)
+	await key(KEY_TAB)
+	check(not board.inspector.visible, "no card on the no moves message" + what)
+	await press(board.stuck_box.get_child(4))
+	check(menu.visible and menu.resume.visible, "main menu from the no moves message" + what)
+	await press(menu.resume)
+	check(not menu.visible and board.stuck.visible, "keep playing goes back to the no moves message" + what)
+	board.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(menu.visible and menu.resume.visible, "Back leaves the no moves message" + what)
+	await press(menu.resume)
+	await press(board.stuck_box.get_child(2))
+	check(not board.stuck.visible and board.playing and board.game.columns[2].size() == 2, "undo takes the last move back" + what)
+	board.game.move(2, 1, 1)
+	board._check_end()
+	check(board.stuck.visible, "the message comes again" + what)
+	await press(board.stuck_box.get_child(3))
+	check(not board.stuck.visible and board.playing and board.game.moves == 0 and board.game.suit_count == suits, "new game from the no moves message" + what)
 
 
 func _run() -> void:
@@ -330,6 +373,7 @@ func _run() -> void:
 		check(not cards.visible and menu.visible, "back to the menu" + at)
 		await press(menu.resume)
 		check(not menu.visible and board.game.suit_count == 4, "keep playing" + at)
+		await check_stuck(board, at)
 		board.scores.lists[4] = []
 		var tries := {200: 0, 150: 0, 180: 1, 210: 3, 220: 4, 300: -1}
 		for moves: int in tries:

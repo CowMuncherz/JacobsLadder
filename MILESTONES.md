@@ -9,6 +9,7 @@ A Spider Solitaire style game built in Godot 4.8. Rules reference: https://en.wi
 - [x] Rank in the top-left corner, suit in the top-right, high contrast
 - [x] Spider rules: 1, 2 or 4 suits, dealing, completed runs, undo, score
 - [x] Drag or tap to move; layouts for landscape and portrait screens
+- [x] A message when no moves are left, with undo, a new game or the main menu. It does not notice games that can no longer be won while cards can still be moved
 
 ## Suits in the game
 
