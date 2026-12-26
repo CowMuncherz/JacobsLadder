@@ -1,5 +1,9 @@
 # Jacob's Ladder
 
+### ▶ [Play the game now](https://cowmuncherz.github.io/JacobsLadder/)
+
+Runs in your browser on a phone, tablet or computer. Nothing to install.
+
 A cozy, storybook-illustrated **Spider Solitaire** web game built around the **Old Testament**, featuring a custom 52-card deck inspired by the vision of Jacob's Ladder (Genesis 28:12).
 
 Designed with warm watercolor parchment visuals, antique gold ink linework, and distinct suit color palettes for effortless scanning across stacked columns.
@@ -34,7 +38,9 @@ Designed with warm watercolor parchment visuals, antique gold ink linework, and 
 
 ## Play in Browser
 
-> *Live link coming soon — add your GitHub Pages URL here once deployed!*
+**[https://cowmuncherz.github.io/JacobsLadder/](https://cowmuncherz.github.io/JacobsLadder/)**
+
+The first visit downloads about 42 MB.
 
 ---
 
