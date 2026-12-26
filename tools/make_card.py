@@ -47,6 +47,9 @@ DESIGNS = {
                                             (355, 1265), (1308, 1741), (356, 1754)],
         "picture": (344, 278, 1320, 1826), "panel": (285, 2035, 1379, 2250),
         "number": (70, 50, 366, 280), "colour": "#1f3a73"},
+    "crown": {
+        "opening": (832, 1000), "picture": (340, 230, 1324, 1718), "panel": (290, 1955, 1374, 2275),
+        "number": (70, 50, 366, 280), "symbol": (1459, 1186, 1589, 1290), "colour": "#7a4a08"},
 }
 BROWN = "#4a3517"
 GAME_SIZE = (848, 1264)               # Half size: sharp on screen without wasting memory.
@@ -60,7 +63,8 @@ def verse(suit, number):
     for line in path.read_text(encoding="utf-8").splitlines()[1:]:
         cells = line.split("\t")
         if cells[0].strip() == str(number):
-            text = cells[3].strip().strip('"').replace("'", "\u2019")
+            text = re.sub(r"\s*\(or alt.*\)$", "", cells[3].strip())  # An alternative verse noted in the list.
+            text = text.strip('"').replace("'", "\u2019")
             return f"\u201c{text}\u201d", re.sub(r"\s*\(.*\)", "", cells[2]).strip()
     sys.exit(f"No verse for card {number}")
 

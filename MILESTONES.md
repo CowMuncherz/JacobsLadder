@@ -13,12 +13,12 @@ A Spider Solitaire style game built in Godot 4.8. Rules reference: https://en.wi
 ## Suits in the game
 
 `SUITS` in `scripts/rules.gd` sets the four suits, in order: one-suit games use the first and two-suit games the first two.
-Pomegranate took the place of Flame, as both are red. Placeholder card SVGs are kept only for Crown and the card back; the finished suits use their PNGs.
+Pomegranate took the place of Flame, as both are red. All four suits and the card back have finished PNGs, so the placeholder SVGs are no longer used.
 
 ## Later
 
 - [ ] Web build hosted on GitHub, tested on a real phone and tablet
-- [ ] Final card artwork
+- [x] Final card artwork
 
 ## Replacing the artwork
 
@@ -41,6 +41,11 @@ that shows when cards overlap. `tools/make_cards.py` regenerates the placeholder
 
 `assets/cards/pomegranate_template.png` (1664 x 2496) is made the same way from `suit-pomegranate.jpg`. Its clear areas
 are in `DESIGNS` in `tools/make_card.py`; each new suit needs an entry there.
+
+## Card back
+
+`python3 tools/make_back.py` makes `back.png` from the painting `card_back.jpg`: Jacob's ladder, Genesis 28:12. It cuts away the
+grey surface around the painted card and gives it the same size and corners as the finished cards.
 
 ## Finished cards
 
@@ -75,3 +80,16 @@ The two small olive sprigs on the Olive Branch template are painted over on fini
 - [x] Pomegranate 11: The Potter and the Clay, Jeremiah 18:6
 - [x] Pomegranate 12: New Morning Mercies, Lamentations 3:22-23
 - [x] Pomegranate 13: The Healing River, Ezekiel 47:12
+- [x] Crown 1: Creation of Light, Genesis 1:3
+- [x] Crown 2: Abraham & the Stars, Genesis 15:5
+- [x] Crown 3: Joseph’s Coat, Genesis 37:3
+- [x] Crown 4: The Burning Bush, Exodus 3:2
+- [x] Crown 5: Walls of Jericho, Joshua 6:20
+- [x] Crown 6: Gideon’s Torches, Judges 7:20
+- [x] Crown 7: Samson & the Honeycomb, Judges 14:14
+- [x] Crown 8: David’s Five Stones, 1 Samuel 17:40
+- [x] Crown 9: Solomon’s Wisdom, 1 Kings 3:12
+- [x] Crown 10: The Great Fish, Jonah 2:10
+- [x] Crown 11: The Fiery Furnace, Daniel 3:25
+- [x] Crown 12: Esther’s Banquet, Esther 5:6
+- [x] Crown 13: The Dove & Olive Leaf, Genesis 8:11
