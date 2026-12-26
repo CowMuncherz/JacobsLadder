@@ -23,6 +23,7 @@ Designed with warm watercolor parchment visuals, antique gold ink linework, and 
   * **Cross (Sapphire Blue):** Books 27–39 (*Daniel* through *Malachi*)
   * **Gold Crown (Warm Amber Gold):** 13 iconic Old Testament hero moments & miracles
 * **Card Collection Gallery:** Browse and admire all 52 illustrated cards in a dedicated in-game collection viewer.
+* **Hints:** The "Request a Hint" button points out a move. Turn it on or off under Settings on the main menu.
 * **High-Contrast Tabletop Design:** Deep midnight-blue card backs and a muted twilight slate-navy linen playfield keep cream parchment card faces and corner indices easy to read.
 
 ---

@@ -37,6 +37,15 @@ Bold, as on the cards. `tests/test_screens.gd` presses every button at several s
 `scripts/scores.gd` keeps them in `user://high_scores.cfg`: on the device itself, or in the browser for the web version. They are not shared
 between devices. The frame around this screen and the card collection is drawn by `scripts/framed.gd`.
 
+## Options and hints
+
+- [x] Options screen, opened with the Settings button on the main menu
+- [x] Hints can be turned on or off; they are on at first
+- [x] "Request a Hint" on the table lights up a card with an arrow to where it can go. Asking again shows the next best move, and it says when dealing is best
+
+`scripts/settings.gd` keeps the options in `user://options.cfg`. `hints()` in `scripts/rules.gd` puts the moves in order. The menu picture is now
+`main_menu_options.jpg`; the older `main_menu.jpg` is left out of the download.
+
 ## Playing on phones and tablets
 
 The same controls work with a finger, with these additions:

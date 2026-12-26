@@ -3,6 +3,7 @@ extends SceneTree
 
 const Rules := preload("res://scripts/rules.gd")
 const Scores := preload("res://scripts/scores.gd")
+const Settings := preload("res://scripts/settings.gd")
 var failures := 0
 
 
@@ -95,6 +96,42 @@ func _init() -> void:
 	e.columns = [[], [], [], [], [], [], [], [], [], []]
 	check(not e.is_stuck(), "a won game is not stuck")
 
+	# Hints: the most useful move first, then a deal, then moves that achieve nothing.
+	var h := Rules.new()
+	h.new_game(4, 1)
+	for c in 10:
+		h.columns[c] = pile([[0, 13], [0, 13]])
+	check(h.hints().size() == 1 and h.hints()[0].from == -1, "hint to deal when no card can move")
+	h.columns[2] = pile([[0, 13], [0, 11], [1, 5]])
+	h.columns[2][1].up = false
+	h.columns[4] = pile([[0, 13], [1, 6]])
+	h.columns[5] = pile([[0, 13], [2, 6]])
+	h.columns[7] = pile([[0, 13], [3, 5]])
+	var hints := h.hints()
+	check(hints.size() == 3 and [hints[0].from, hints[0].index, hints[0].to] == [2, 2, 4], "hint for the same suit, turning a card over")
+	check(hints[1].from == 7 and hints[2].from == -1, "hint for another suit, then to deal")
+	h.columns[2] = pile([[0, 13], [1, 6], [2, 5]])
+	h.columns[7] = pile([[0, 13]])
+	h.columns[5] = pile([[0, 13], [3, 6]])
+	hints = h.hints()
+	check(hints.size() == 2 and hints[0].from == -1 and hints[1].from == 2, "hint to deal before shifting cards about")
+	h.stock = []
+	h.columns[9] = []
+	check(h.hints().all(func(m: Dictionary) -> bool: return m.from >= 0 and h.can_move(m.from, m.index, m.to)), "no hint to deal without stock")
+
+	# The options, also in a file of their own.
+	Settings.path = "user://test_options_%d.cfg" % OS.get_process_id()
+	var chosen := Settings.new()
+	check(chosen.hints, "hints are on at first")
+	chosen.hints = false
+	chosen.save()
+	check(not Settings.new().hints, "options are saved")
+	var damaged := FileAccess.open(Settings.path, FileAccess.WRITE)
+	damaged.store_string('[options]\nhints="x"\n')
+	damaged.close()
+	check(Settings.new().hints, "damaged options do no harm")
+	DirAccess.remove_absolute(Settings.path)
+
 	# Random play: no card may ever be lost or duplicated.
 	for s in 200:
 		var g := Rules.new()
@@ -105,6 +142,9 @@ func _init() -> void:
 			if g.columns[from].is_empty() or not g.move(from, randi() % g.columns[from].size(), randi() % 10):
 				if randf() < 0.02: g.deal()
 				elif randf() < 0.02: g.undo()
+			if step % 20 == 0:
+				for m in g.hints():
+					check(g.can_deal() if m.from < 0 else g.can_move(m.from, m.index, m.to), "every hint can be done")
 		var ids := {}
 		for group: Array in g.columns + g.completed + [g.stock]:
 			for c: Dictionary in group: ids[c.id] = true

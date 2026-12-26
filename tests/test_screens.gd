@@ -6,6 +6,7 @@ extends SceneTree
 const SIZES := [Vector2i(1600, 900), Vector2i(2000, 900), Vector2i(1200, 900), Vector2i(450, 975), Vector2i(768, 1024)]
 const Screen := preload("res://scripts/screen.gd")
 const Scores := preload("res://scripts/scores.gd")
+const Settings := preload("res://scripts/settings.gd")
 var failures := 0
 var last := Vector2.ZERO  ## Where the pointer was.
 
@@ -217,7 +218,75 @@ func check_stuck(board: Node, what: String) -> void:
 	check(not board.stuck.visible and board.playing and board.game.moves == 0 and board.game.suit_count == suits, "new game from the no moves message" + what)
 
 
+## Turns hints off and on again on the options screen, during a game.
+func check_options(board: Node, what: String) -> void:
+	var menu: Control = board.main_menu
+	var options: Control = board.options
+	var screen := Rect2(Vector2.ZERO, menu.size)
+	for on: bool in [false, true]:
+		await press(board.bar.get_child(0))
+		await press(menu.options)
+		check(options.visible and options.title.text == "Options" and options.back.text == "Main Menu", "options open" + what)
+		check(options.back.get_global_rect().get_center().x < menu.size.x / 2.0, "main menu button on the left" + what)
+		var row: Rect2 = options.hints.get_global_rect()
+		check(screen.encloses(row) and row.position.y >= options.back.get_global_rect().end.y, "option on screen" + what)
+		var words: Rect2 = options.words()
+		check(Rect2(Vector2.ZERO, row.size).grow(-6.0 * options.unit).encloses(words), "option fits its box" + what)
+		await key(KEY_TAB)
+		check(not board.inspector.visible, "no card on the options" + what)
+		await press(options.hints)
+		check(board.settings.hints == on and Settings.new().hints == on, "hints turned %s" % ("on" if on else "off") + what)
+		if on:
+			await press(options.back)
+		else:
+			board.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		check(not options.visible and menu.visible, "back from the options" + what)
+		await press(menu.resume)
+		await process_frame
+		check(board.hint_button.is_visible_in_tree() == on, "hint button only when hints are on" + what)
+		check(board.stacked == (on and board.bar.size.x < 480.0 * board.ui), "score on two lines only when needed" + what)
+
+
+## Asks for hints and follows one.
+func check_hint(board: Node, what: String) -> void:
+	board.game.moves = 1000  # As wide as the score and moves get.
+	board._refresh(false)
+	await process_frame
+	var bar: Rect2 = board.bar.get_global_rect()
+	check(Rect2(Vector2.ZERO, board.get_viewport_rect().size).encloses(bar), "buttons and score fit the width" + what)
+	check(bar.end.y <= board.top, "buttons clear of the cards" + what)
+	check(board.hint_button.text == "Request a Hint", "hint button" + what)
+	board.game.moves = 0
+	board._refresh(false)
+	check(board.hint.is_empty(), "no hint until asked" + what)
+	var all: Array = board.game.hints()
+	for i in all.size() + 1:
+		await press(board.hint_button)
+		var shown: Dictionary = board.hint
+		check(shown == all[i % all.size()], "hint %d" % i + what)
+		var places: Array = board._hint_places()
+		if shown.from < 0:
+			check(places.size() == 1 and places[0].encloses(Rect2(board.sprites[board.game.stock[-1].id].position, board.card).grow(-0.1)) and board.toast.text == "Deal more cards", "hint to deal" + what)
+			continue
+		var ends: Array = board._hint_arrow()
+		var spots: Array = board._column_positions(shown.from)
+		check(places[0].position == spots[shown.index] and places[0].has_point(ends[0]), "arrow starts at the card" + what)
+		check(board._card_at(ends[1]) == Vector2i(shown.to, board.game.columns[shown.to].size() - 1), "arrow ends where it can go" + what)
+	check(board.game.moves == 0, "hints move no card" + what)
+	board.game.columns[1] = []
+	board._refresh(false)
+	board.hint = {"from": 0, "index": board.game.columns[0].size() - 1, "to": 1}
+	check(board._hint_places()[1] == Rect2(Vector2(board.column_x[1], board.top), board.card), "arrow to an empty column" + what)
+	await process_frame
+	var at: Vector2 = board._hint_arrow()[0]
+	await touch(at, true)
+	check(board.hint.is_empty(), "touching a card clears the hint" + what)
+	await touch(at, false)
+	board._start(board.game.suit_count)
+
+
 func _run() -> void:
+	Settings.path = "user://test_options_%d.cfg" % OS.get_process_id()
 	Scores.path = "user://test_scores_%d.cfg" % OS.get_process_id()  # Leaves the player's scores alone.
 	var board: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(board)
@@ -291,10 +360,12 @@ func _run() -> void:
 		check(menu.visible and menu.resume.visible, "menu during a game" + at)
 		check(screen.encloses(menu.resume.get_global_rect()), "keep playing on screen" + at)
 		check(screen.encloses(menu.collection.get_global_rect()), "collection button on screen" + at)
-		var spaces: Array[Rect2] = [menu.resume.get_global_rect(), menu.scores.get_global_rect(), menu.collection.get_global_rect()]
+		var spaces: Array[Rect2] = [menu.resume.get_global_rect(), menu.scores.get_global_rect(), menu.options.get_global_rect(), menu.collection.get_global_rect()]
 		for suits: int in menu.levels:
 			spaces.append(menu.levels[suits].get_global_rect())
+		check(menu.options.size.x * 400.0 / minf(menu.size.x, menu.size.y) >= 40.0, "options button large enough for a finger" + at)
 		for i in spaces.size():
+			check(screen.encloses(spaces[i]), "every button on screen" + at)
 			for j in i:
 				check(not spaces[i].intersects(spaces[j]), "buttons apart" + at)
 		var list: Control = board.high_scores
@@ -373,6 +444,8 @@ func _run() -> void:
 		check(not cards.visible and menu.visible, "back to the menu" + at)
 		await press(menu.resume)
 		check(not menu.visible and board.game.suit_count == 4, "keep playing" + at)
+		await check_options(board, at)
+		await check_hint(board, at)
 		await check_stuck(board, at)
 		board.scores.lists[4] = []
 		var tries := {200: 0, 150: 0, 180: 1, 210: 3, 220: 4, 300: -1}
@@ -381,6 +454,7 @@ func _run() -> void:
 			await press(board.win_box.get_child(2))
 			check(board.playing and not board.win.visible, "play again" + at)
 	DirAccess.remove_absolute(Scores.path)
+	DirAccess.remove_absolute(Settings.path)
 	check(rounds == (only.size() if only else SIZES.size()) * 2, "every shape was tried")
 	print("Screen tests: ", "ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)

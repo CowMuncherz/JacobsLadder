@@ -8,6 +8,8 @@ const Collection := preload("res://scripts/collection.gd")
 const Screen := preload("res://scripts/screen.gd")
 const HighScores := preload("res://scripts/high_scores.gd")
 const Scores := preload("res://scripts/scores.gd")
+const Options := preload("res://scripts/options.gd")
+const Settings := preload("res://scripts/settings.gd")
 const Inspector := preload("res://scripts/inspector.gd")
 const TABLE := preload("res://assets/screens/gameplay_background.jpg")
 const SLOT := Color(1, 1, 1, 0.3)
@@ -15,10 +17,13 @@ const SHAPE := 2528.0 / 1696.0  ## Card height for a width of 1, as in the final
 const INKS := {"olivebranch": Color("33452b"), "pomegranate": Color("7d1a2e"), "cross": Color("1f3a73"), "crown": Color("7a4a08")}
 const SMALL := 72.0  ## Cards narrower than this get a large number and suit across the top. About 160 to an inch.
 const NOTE := "Long-press a card, or press Tab, to see it large"
+const HINT := Color("ffd24a")
+const HINT_EDGE := Color("1b2a4d")
 const STRIP := 0.43  ## Part of the card width that shows rank and suit: keep it visible.
 
 var game := Rules.new()
 var scores := Scores.new()
+var settings := Settings.new()
 var sprites: Array[Sprite2D] = []
 var tags: Array[Node2D] = []  ## The large number and suit on each sprite, for small screens.
 var small := false
@@ -48,13 +53,19 @@ var toast_tween: Tween
 
 var bar: HBoxContainer
 var info: Label
+var stacked := false  ## Score and moves are on two lines, to leave room for the hint button.
 var undo_button: Button
+var hint_button: Button
+var hint_mark: Node2D  ## Draws the hint, over the cards.
+var hint := {}  ## The hint that is shown: one of Rules.hints().
+var more_hints: Array[Dictionary] = []  ## What to show when a hint is asked for again.
 var toast: Label
 var note := Rect2()  ## Where NOTE is written, below the cards.
 var playing := false  ## A game has been started and not yet won.
 var main_menu: MainMenu
 var collection: Collection
 var high_scores: HighScores
+var options: Options
 var inspector: Inspector
 var win: ColorRect
 var win_box: VBoxContainer
@@ -84,6 +95,10 @@ func _ready() -> void:
 		tag.draw.connect(_draw_tag.bind(tag))
 		s.add_child(tag)
 		tags.append(tag)
+	hint_mark = Node2D.new()
+	hint_mark.z_index = 1000
+	hint_mark.draw.connect(_draw_hint)
+	add_child(hint_mark)
 	hold = Timer.new()
 	hold.one_shot = true
 	hold.wait_time = 0.45
@@ -143,6 +158,10 @@ func _layout() -> void:
 	bar.size = Vector2(size.x - margin * 2.0, bar_height - margin)
 	bar.add_theme_constant_override("separation", int(6 * ui))
 	bar.theme.default_font_size = int(16 * ui)
+	hint_button.visible = settings.hints
+	stacked = settings.hints and bar.size.x < 480.0 * ui
+	info.add_theme_font_size_override("font_size", int((13 if stacked else 16) * ui))
+	info.add_theme_constant_override("line_spacing", 0)
 	for box: VBoxContainer in [win_box, stuck_box]:
 		box.theme.default_font_size = int(18 * ui)
 		box.get_child(0).add_theme_font_size_override("font_size", int(34 * ui))
@@ -152,7 +171,7 @@ func _layout() -> void:
 				b.custom_minimum_size = Vector2(240, 46) * ui
 	for b in bar.get_children():
 		if b is Button:
-			b.custom_minimum_size.x = 64 * ui
+			b.custom_minimum_size.x = (136 if b == hint_button else 64) * ui
 	toast.add_theme_font_size_override("font_size", int(16 * ui))
 	note = Rect2(area.position.x, area.end.y - note_height, area.size.x, note_height)
 	queue_redraw()
@@ -237,13 +256,12 @@ func _column_positions(c: int) -> Array[Vector2]:
 func _refresh(animate := true) -> void:
 	if tween:
 		tween.kill()
+	_clear_hint()
 	_fit_cards()
 	tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(0.01)
 	for i in game.stock.size():
-		var pack := i / 10  # One visible step for each deal that is left.
-		var offset := Vector2(0, -pack * card.x * 0.06) if slot_x[9] < stock_pos.x else Vector2(-pack * card.x * 0.06, 0)
-		_place(game.stock[i], stock_pos + offset, i, animate, 0.0)
+		_place(game.stock[i], _stock_place(i), i, animate, 0.0)
 	for c in game.columns.size():
 		var spots := _column_positions(c)
 		for i in spots.size():
@@ -259,9 +277,14 @@ func _refresh(animate := true) -> void:
 				tween.set_parallel()
 			else:
 				s.hide()
-	info.text = "Score %d   Moves %d" % [game.score(), game.moves]
+	info.text = ("Score %d\nMoves %d" if stacked else "Score %d   Moves %d") % [game.score(), game.moves]
 	undo_button.disabled = game.history.is_empty()
 	queue_redraw()
+
+
+func _stock_place(i: int) -> Vector2:
+	var pack := i / 10  # One visible step for each deal that is left.
+	return stock_pos + (Vector2(0, -pack * card.x * 0.06) if slot_x[9] < stock_pos.x else Vector2(-pack * card.x * 0.06, 0))
 
 
 func _place(data: Dictionary, target: Vector2, z: int, animate: bool, delay: float) -> void:
@@ -351,6 +374,8 @@ func _notification(what: int) -> void:
 		collection.hide()
 	elif high_scores.visible:
 		high_scores.hide()
+	elif options.visible:
+		options.hide()
 	elif main_menu.visible:
 		get_tree().quit()
 	else:
@@ -417,6 +442,7 @@ func _explain_mixed() -> void:
 
 func _press(at: Vector2) -> void:
 	mixed = false
+	_clear_hint()
 	if Rect2(stock_pos, card).grow(card.x * 0.1).has_point(at):
 		_deal()
 		return
@@ -502,6 +528,74 @@ func _undo() -> void:
 	_refresh()
 
 
+# --- Hints ------------------------------------------------------------------
+
+## Shows the best move there is, or the next best one each time it is asked again.
+func _request_hint() -> void:
+	if more_hints.is_empty():
+		more_hints = game.hints()
+	hint = {} if more_hints.is_empty() else more_hints.pop_front()
+	hint_mark.queue_redraw()
+	if hint.is_empty():
+		_say("No moves left")
+	elif hint.from < 0:
+		_say("Deal more cards")
+
+
+func _clear_hint() -> void:
+	hint = {}
+	more_hints = []
+	hint_mark.queue_redraw()
+
+
+## The cards to move and the place where they can go, or only the stock if the hint is to deal.
+func _hint_places() -> Array[Rect2]:
+	if hint.from < 0:
+		return [Rect2(stock_pos, card).merge(Rect2(_stock_place(game.stock.size() - 1), card))]
+	var spots := _column_positions(hint.from)
+	var target := _column_positions(hint.to)
+	return [
+		Rect2(spots[hint.index], spots[-1] - spots[hint.index] + card),
+		Rect2(Vector2(column_x[hint.to], top) if target.is_empty() else target[-1], card),
+	]
+
+
+## Where the arrow starts and ends: below the ranks and suits, so that these stay readable.
+func _hint_arrow() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for place in _hint_places():
+		out.append(place.position + card * Vector2(0.5, 0.65))
+	return out
+
+
+func _draw_hint() -> void:
+	if hint.is_empty():
+		return
+	var line := maxf(2.0, card.x * 0.05)
+	for place in _hint_places():
+		var frame := StyleBoxFlat.new()
+		frame.draw_center = false
+		frame.set_corner_radius_all(int(card.x * 0.07 + line))
+		for edge: Array in [[HINT_EDGE, line * 1.6], [HINT, line]]:
+			frame.border_color = edge[0]
+			frame.set_border_width_all(int(ceilf(edge[1])))
+			hint_mark.draw_style_box(frame, place.grow(line))
+	if hint.from < 0:
+		return
+	var ends := _hint_arrow()
+	var way := (ends[1] - ends[0]).normalized()
+	var side := way.orthogonal()
+	var neck := ends[1] - way * card.x * 0.36
+	for edge: Array in [[HINT_EDGE, line * 0.7], [HINT, 0.0]]:
+		var grow: float = edge[1]
+		var shaft := side * (card.x * 0.07 + grow)
+		var wing := side * (card.x * 0.22 + grow * 1.8)
+		var start := ends[0] - way * grow
+		var base := neck - way * grow
+		hint_mark.draw_colored_polygon(PackedVector2Array([start + shaft, base + shaft, base + wing,
+				ends[1] + way * grow * 1.6, base - wing, base - shaft, start - shaft]), edge[0])
+
+
 # --- Buttons and screens ----------------------------------------------------
 
 func _build_ui() -> void:
@@ -512,6 +606,7 @@ func _build_ui() -> void:
 	layer.add_child(bar)
 	_button(bar, "Menu", func() -> void: main_menu.open(playing))
 	undo_button = _button(bar, "Undo", _undo)
+	hint_button = _button(bar, "Request a Hint", _request_hint)
 	info = Label.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -563,6 +658,13 @@ func _build_ui() -> void:
 	layer.add_child(high_scores)
 	main_menu.scores_opened.connect(high_scores.open)
 	high_scores.closed.connect(high_scores.hide)
+	options = Options.new()
+	options.settings = settings
+	options.hide()
+	layer.add_child(options)
+	main_menu.options_opened.connect(options.show)
+	options.closed.connect(options.hide)
+	options.changed.connect(_layout)
 	inspector = Inspector.new()
 	inspector.hide()
 	inspector.visibility_changed.connect(queue_redraw)

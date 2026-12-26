@@ -110,8 +110,12 @@ func has_empty_column() -> bool:
 	return columns.any(func(c: Array) -> bool: return c.is_empty())
 
 
+func can_deal() -> bool:
+	return not stock.is_empty() and not has_empty_column()
+
+
 func deal() -> bool:
-	if stock.is_empty() or has_empty_column():
+	if not can_deal():
 		return false
 	_remember()
 	moves += 1
@@ -126,13 +130,49 @@ func deal() -> bool:
 
 ## True if nothing is left to do but undo: no deal, and no card that can go anywhere useful.
 func is_stuck() -> bool:
-	if is_won() or not (stock.is_empty() or has_empty_column()):
-		return false
+	return not is_won() and hints().is_empty()
+
+
+## Everything that can be done, best first, each as {from, index, to, gain}. Dealing has -1 for from: it
+## comes after the moves that gain something, but before those that only shift cards about.
+func hints() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
 	for from in COLUMNS:
 		for index in columns[from].size():
-			if best_target(from, index) >= 0:
-				return false
-	return true
+			var to := best_target(from, index)
+			if to >= 0:
+				found.append({"from": from, "index": index, "to": to, "gain": _gain(from, index, to)})
+	if can_deal():
+		found.append({"from": -1, "index": -1, "to": -1, "gain": 0.5})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.gain != b.gain:
+			return a.gain > b.gain
+		return a.index < b.index if a.from == b.from else a.from < b.from)
+	return found
+
+
+## How much better the cards lie after a move. Zero or less means that it achieves nothing by itself.
+func _gain(from: int, index: int, to: int) -> float:
+	var pile: Array = columns[from]
+	var gain := 0.0
+	if columns[to].is_empty():
+		gain -= 3.0  # Empty columns are worth keeping.
+	else:
+		gain += _bond(columns[to][-1], pile[index])
+	if index == 0:
+		gain += 3.0  # Empties a column.
+	elif not pile[index - 1].up:
+		gain += 3.0  # Turns a card over.
+	else:
+		gain -= _bond(pile[index - 1], pile[index])
+	return gain
+
+
+## How well a card lies on another one: in order and in suit, only in order, or neither.
+func _bond(under: Dictionary, card: Dictionary) -> float:
+	if under.rank != card.rank + 1:
+		return 0.0
+	return 4.0 if under.suit == card.suit else 2.0
 
 
 func undo() -> bool:
