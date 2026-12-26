@@ -11,6 +11,7 @@ const INSIDE := Rect2(147, 152, 2460, 1237)  ## The space inside the frame.
 const PAPER := Color("fbf1d9")
 const GOLD := Color("d9b577")
 const CARD_SHAPE := 2528.0 / 1696.0  ## Height of a card for a width of 1, as on the table.
+const NOTE := "Click or tap a card, or press Tab, to see it large"
 const ALL := -1
 
 var faces: Array = []            ## Set these two before adding the screen.
@@ -19,6 +20,8 @@ var icons: Array[Texture2D] = []
 var suit := ALL
 var held := Vector2.INF  ## Where a click on a card began.
 var fit := 1.0  ## Screen pixels for each pixel of the frame picture.
+var note := Rect2()  ## Where NOTE is written, between the filters and the cards.
+var note_size := 12
 var title: Label
 var back: Button
 var filters: HBoxContainer
@@ -178,7 +181,9 @@ func _layout() -> void:
 			style.set_border_width_all(maxi(1, int(row * 0.04)))
 			style.set_content_margin_all(row * 0.14)
 
-	var above := row + gap * 1.5
+	note_size = int(12.0 * (size.y / 400.0 if touch and not portrait else ui))
+	note = Rect2(inside.position.x, inside.position.y + row + gap * 0.5, inside.size.x, note_size * 1.5)
+	var above := note.end.y - inside.position.y + gap * 0.5
 	place(scroll, Rect2(inside.position + Vector2(gap, above), inside.size - Vector2(gap * 2.0, above + gap)))
 	var columns := 3 if portrait else 7
 	var room := scroll.size.x - 14.0 * ui  # Leaves space for the scroll bar.
@@ -208,6 +213,7 @@ func _draw() -> void:
 		piece(FRAME, Rect2(back.position, back.size), PLATE)
 	else:
 		piece(FRAME, Rect2((size - PICTURE * fit) / 2.0, PICTURE * fit), Rect2(Vector2.ZERO, PICTURE))
+	draw_string(FONT, note.position + Vector2(0, note_size * 1.12), NOTE, HORIZONTAL_ALIGNMENT_CENTER, note.size.x, note_size, Color("e6cf9f"))
 
 
 ## The picture is wide, so on a portrait screen its frame is put together again in a tall shape.

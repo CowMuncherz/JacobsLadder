@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dfe5ttf1e5odk"
+path="res://.godot/imported/cross_03.webp-4580a3c75e771c5208234690f0a22be2.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/cards/small/cross_03.webp"
+dest_files=["res://.godot/imported/cross_03.webp-4580a3c75e771c5208234690f0a22be2.ctex"]
 
 [params]
 

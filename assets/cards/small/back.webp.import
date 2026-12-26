@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://r1yvi3u3ox3k"
+path="res://.godot/imported/back.webp-210f9c242cf0e93c8b24a2729c8673f6.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/cards/small/back.webp"
+dest_files=["res://.godot/imported/back.webp-210f9c242cf0e93c8b24a2729c8673f6.ctex"]
 
 [params]
 

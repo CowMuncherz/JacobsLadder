@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://db13j3o72jx6h"
+path="res://.godot/imported/pomegranate_03.webp-5eec8d580e1b66a10684c83841cf18c3.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/cards/small/pomegranate_03.webp"
+dest_files=["res://.godot/imported/pomegranate_03.webp-5eec8d580e1b66a10684c83841cf18c3.ctex"]
 
 [params]
 

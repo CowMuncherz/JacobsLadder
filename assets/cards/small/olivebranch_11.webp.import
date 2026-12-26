@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b4pbitl1mvgr0"
+path="res://.godot/imported/olivebranch_11.webp-429e1da39c059cf94655fbaa56641b88.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/cards/small/olivebranch_11.webp"
+dest_files=["res://.godot/imported/olivebranch_11.webp-429e1da39c059cf94655fbaa56641b88.ctex"]
 
 [params]
 

@@ -12,6 +12,7 @@ const SLOT := Color(1, 1, 1, 0.3)
 const SHAPE := 2528.0 / 1696.0  ## Card height for a width of 1, as in the final artwork.
 const INKS := {"olivebranch": Color("33452b"), "pomegranate": Color("7d1a2e"), "cross": Color("1f3a73"), "crown": Color("7a4a08")}
 const SMALL := 72.0  ## Cards narrower than this get a large number and suit across the top. About 160 to an inch.
+const NOTE := "Long-press a card, or press Tab, to see it large"
 const STRIP := 0.43  ## Part of the card width that shows rank and suit: keep it visible.
 
 var game := Rules.new()
@@ -37,8 +38,7 @@ var ui := 1.0
 var pointer := Vector2.ZERO  ## Where the mouse was last seen.
 var press := {}  ## {col, index, at, dragging} while a card is held.
 var held_at := Vector2.ZERO  ## Where the mouse button or finger last went down.
-var hold: Timer  ## Runs while a finger rests on a card: the card is then shown large.
-var tip_shown := false
+var hold: Timer  ## Runs while a card is pressed without moving: the card is then shown large.
 var tween: Tween
 var toast_tween: Tween
 
@@ -46,6 +46,7 @@ var bar: HBoxContainer
 var info: Label
 var undo_button: Button
 var toast: Label
+var note := Rect2()  ## Where NOTE is written, below the cards.
 var playing := false  ## A game has been started and not yet won.
 var main_menu: MainMenu
 var collection: Collection
@@ -115,7 +116,8 @@ func _layout() -> void:
 		slot_x.append(left + step * c)
 	slot_width = card.x
 	top = area.position.y + bar_height + margin
-	bottom = area.end.y - margin
+	var note_height := 20.0 * ui
+	bottom = area.end.y - note_height
 	if portrait:
 		goal_size = card.x * 0.86
 		for i in 8:
@@ -143,6 +145,7 @@ func _layout() -> void:
 		if b is Button:
 			b.custom_minimum_size.x = 64 * ui
 	toast.add_theme_font_size_override("font_size", int(16 * ui))
+	note = Rect2(area.position.x, area.end.y - note_height, area.size.x, note_height)
 	queue_redraw()
 	_refresh(false)
 
@@ -162,6 +165,7 @@ func _draw_table() -> void:
 
 func _draw() -> void:
 	_draw_table()
+	draw_string(Screen.FONT, note.position + Vector2(0, 14.0 * ui), NOTE, HORIZONTAL_ALIGNMENT_CENTER, note.size.x, int(12 * ui), Color("e6cf9f"))
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0, 0, 0, 0.2)
 	box.border_color = SLOT
@@ -298,7 +302,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			held_at = event.position
-			if touch and _face_up_at(held_at):
+			if _face_up_at(held_at):
 				hold.start()
 			_press(event.position)
 		else:
@@ -312,7 +316,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_drag(event.position)
 
 
-## Touch screens have no Tab key: holding a finger on a card does the same.
+## A long press on a card does the same as Tab, which touch screens do not have.
 func _on_hold() -> void:
 	press = {}
 	pointer = held_at
@@ -549,9 +553,6 @@ func _start(suits: int) -> void:
 		s.show()
 		s.position = stock_pos
 	_refresh()
-	if touch and not tip_shown:
-		tip_shown = true
-		_say("Hold a card to see it large")
 
 
 func _say(text: String) -> void:

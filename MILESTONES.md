@@ -20,7 +20,7 @@ Pomegranate took the place of Flame, as both are red. All four suits and the car
 - [x] Main menu: the painting is the menu, and its painted buttons work
 - [x] Card collection: every card, filtered by suit
 - [x] Both work in landscape and portrait
-- [x] Tab shows the card under the pointer in a large view, on the table and in the collection; left and right go through the cards, any other key or a click closes it. In the collection a click or tap on a card opens it too
+- [x] Tab shows the card under the pointer in a large view, on the table and in the collection; left and right go through the cards, any other key or a click closes it. Notes at the bottom of the table and the top of the collection say so. In the collection a click or tap on a card opens it too
 
 The table is `assets/screens/gameplay_background.jpg`, trimmed to fill the screen and turned on its side in portrait.
 
@@ -32,7 +32,7 @@ Bold, as on the cards. `tests/test_screens.gd` presses every button at several s
 
 The same controls work with a finger, with these additions:
 
-- [x] Hold a card to see it large, swipe to go through the cards, tap to close
+- [x] Long-press a card to see it large (a mouse can do this too), swipe to go through the cards, tap to close
 - [x] Very small cards get a large number and suit across the top (`SMALL` in `scripts/board.gd`)
 - [x] Controls stay clear of notches, and Android's Back button goes back one screen
 - [x] Draws only when something changes, to spare the battery

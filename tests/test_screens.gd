@@ -1,7 +1,7 @@
 extends SceneTree
 ## Presses the main menu and card collection buttons at several screen shapes.
 ## Run with: godot --headless --path . --script res://tests/test_screens.gd
-## Add "-- mouse" or "-- touch" to run only that half, so that both can run at the same time.
+## Add "-- 0" up to "-- 4" to run only that screen shape, so that all five can run at the same time.
 
 const SIZES := [Vector2i(1600, 900), Vector2i(2000, 900), Vector2i(1200, 900), Vector2i(450, 975), Vector2i(768, 1024)]
 const Screen := preload("res://scripts/screen.gd")
@@ -79,16 +79,12 @@ func finger(down: bool) -> void:
 	await process_frame
 
 
-## Rests a finger on a card, then swipes both ways, then taps. A mouse button held down does nothing special.
+## Rests a finger on a card, then swipes both ways, then taps. A mouse can do the same.
 func check_hold(board: Node, at: Vector2, cards: Array, first: int, what: String) -> void:
 	var view: Control = board.inspector
 	await touch(at, true)
 	await create_timer(0.6).timeout
-	check(view.visible == board.touch, "holding a card" + what)
-	if not board.touch:
-		await point(at + Vector2(0, 9.0 * board.ui))  # Turns the press into a drag that goes nowhere.
-		await touch(at, false)
-		return
+	check(view.visible, "holding a card" + what)
 	await touch(at, false)
 	check(view.visible and view.face == cards[first], "lifting the finger keeps the card open" + what)
 	var far := Vector2(minf(view.size.x, view.size.y) * 0.3, 0)
@@ -137,11 +133,13 @@ func _run() -> void:
 	var menu: Control = board.main_menu
 	var cards: Control = board.collection
 	var only := OS.get_cmdline_user_args()
-	var start := SIZES.size() if "touch" in only else 0
-	var end := SIZES.size() if "mouse" in only else SIZES.size() * 2
-	for round in range(start, end):  # Once with a mouse, then as on a phone with a notch.
+	var rounds := 0
+	for round in SIZES.size() * 2:  # Once with a mouse, then as on a phone with a notch.
+		if only and str(round % SIZES.size()) not in only:
+			continue
+		rounds += 1
 		var size: Vector2i = SIZES[round % SIZES.size()]
-		if round == SIZES.size():
+		if round >= SIZES.size() and not board.touch:
 			board.free()
 			Input.emulate_touch_from_mouse = true  # Makes Godot report a touch screen.
 			Screen.notch = Vector4(0.0, 0.05, 0.0, 0.03)
@@ -178,6 +176,11 @@ func _run() -> void:
 				if data.up:
 					up.append(board.faces[data.suit][data.rank - 1])
 		await check_cycle(board, up, 3, "on the table" + at)
+		var note: Rect2 = board.note
+		var text := Screen.FONT.get_string_size(board.NOTE, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * board.ui))
+		check(screen.encloses(note) and note.end.y <= screen.size.y * (1.0 - Screen.notch.w) + 1.0, "note on screen" + at)
+		check(text.x <= note.size.x, "note fits the width" + at)
+		check(board.stock_pos.y + board.card.y <= note.position.y + 1.0 and board.bottom <= note.position.y + 1.0, "cards stay above the note" + at)
 		check(board.bar.position.y >= board.get_viewport_rect().size.y * Screen.notch.y, "bar below the notch" + at)
 		await check_hold(board, spots[-1] + board.card / 2.0, up, 3, at)
 		check(board.game.moves == 0, "holding and swiping moves no card" + at)
@@ -196,6 +199,8 @@ func _run() -> void:
 		check(not menu.resume.get_global_rect().intersects(menu.collection.get_global_rect()), "buttons apart" + at)
 		await press(menu.collection)
 		check(cards.visible, "collection opens" + at)
+		check(Screen.FONT.get_string_size(cards.NOTE, HORIZONTAL_ALIGNMENT_LEFT, -1, cards.note_size).x <= cards.note.size.x, "collection note fits the width" + at)
+		check(cards.filters.get_global_rect().end.y <= cards.note.position.y and cards.note.end.y <= cards.scroll.global_position.y, "collection note clear of filters and cards" + at)
 		for i in range(4, -1, -1):
 			var button: Control = cards.filters.get_child(i)
 			check(screen.encloses(button.get_global_rect()), "filter on screen" + at)
@@ -252,5 +257,6 @@ func _run() -> void:
 		check(not cards.visible and menu.visible, "back to the menu" + at)
 		await press(menu.resume)
 		check(not menu.visible and board.game.suit_count == 4, "keep playing" + at)
+	check(rounds == (only.size() if only else SIZES.size()) * 2, "every shape was tried")
 	print("Screen tests: ", "ALL PASSED" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)

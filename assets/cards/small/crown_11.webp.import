@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://c5sg2whoud8vu"
+path="res://.godot/imported/crown_11.webp-5f8babd51e627246a6ec39d3e1fe188d.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/cards/small/crown_11.webp"
+dest_files=["res://.godot/imported/crown_11.webp-5f8babd51e627246a6ec39d3e1fe188d.ctex"]
 
 [params]
 
